@@ -1,53 +1,54 @@
-> Edited for use in IDX on 07/09/12
+# ✦ LifeOS (Autobiography)
 
-# Welcome to your Expo app 👋
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-lightgrey.svg)
+![Status](https://img.shields.io/badge/status-Stable-green.svg)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**LifeOS** is an offline-first, privacy-centric "Quantified Self" application built with React Native and Expo. Unlike generic habit trackers, LifeOS treats your life as a database, allowing for complex data logging, visualization, and automation without sending a single byte of data to the cloud.
 
-## Get started
+---
 
-#### Android
+## 📱 Screenshots
 
-Android previews are defined as a `workspace.onStart` hook and started as a vscode task when the workspace is opened/started.
+| **Dashboard** | **Interactive Stats** | **History Timeline** | **Deep Insights** |
+|:---:|:---:|:---:|:---:|
+| <img src="./assets/screenshots/home.png" width="200" /> | <img src="./assets/screenshots/stats.png" width="200" /> | <img src="./assets/screenshots/history.png" width="200" /> | <img src="./assets/screenshots/insights.png" width="200" /> |
 
-Note, if you can't find the task, either:
-- Rebuild the environment (using command palette: `IDX: Rebuild Environment`), or
-- Run `npm run android -- --tunnel` command manually run android and see the output in your terminal. The device should pick up this new command and switch to start displaying the output from it.
+*(Note: Replace these paths with your actual screenshot files)*
 
-In the output of this command/task, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## ✨ Key Features
 
-You'll also find options to open the app's developer menu, reload the app, and more.
+### 🔒 **Privacy First**
+- **100% Offline:** All data is stored locally in an SQLite database (`expo-sqlite`).
+- **Data Sovereignty:** Full JSON Export and Import capabilities. You own your data.
 
-#### Web
+### 📊 **Advanced Visualization**
+- **Dynamic Charts:** Interactive Line and Area charts using `react-native-gifted-charts`.
+- **Calendar Heatmaps:** GitHub-style consistency tracking.
+- **Auto-Scaling:** Graphs automatically adjust based on data range (Month view vs Rolling window).
 
-Web previews will be started and managred automatically. Use the toolbar to manually refresh.
+### ⚡ **Frictionless Logging (Automation)**
+- **NFC & Shortcuts Support:** Log habits without opening the app via Deep Linking.
+- **Smart Sliders:** Drag-to-rate interactions with debounced database writes to prevent log clutter.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### 🛠 **Flexible Trackers**
+- **Boolean:** (Done / Not Done)
+- **Counter:** (Water, Reps, Pages Read)
+- **Scalar:** (1-10 Ratings for Mood, Energy, Sleep)
 
-## Get a fresh project
+---
 
-When you're ready, run:
+## 🛠 Tech Stack
 
-```bash
-npm run reset-project
-```
+- **Framework:** [React Native](https://reactnative.dev/) (Expo SDK 52)
+- **Language:** TypeScript
+- **Database:** SQLite (`expo-sqlite`)
+- **Navigation:** Expo Router (File-based routing)
+- **UI Components:** React Native Paper & Custom Reanimated Components
+- **Charts:** React Native Gifted Charts
+- **File System:** `expo-file-system` (Legacy) & `expo-sharing`
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+g
