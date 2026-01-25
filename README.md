@@ -12,9 +12,7 @@
 
 | **Dashboard** | **Interactive Stats** | **History Timeline** | **Deep Insights** |
 |:---:|:---:|:---:|:---:|
-| <img src="./assets/screenshots/home.png" width="200" /> | <img src="./assets/screenshots/stats.png" width="200" /> | <img src="./assets/screenshots/history.png" width="200" /> | <img src="./assets/screenshots/insights.png" width="200" /> |
-
-*(Note: Replace these paths with your actual screenshot files)*
+| <img src="./assets/images/home.png" width="200" /> | <img src="./assets/images/stats.jpg" width="200" /> | <img src="./assets/images/history.png" width="200" /> | <img src="./assets/images/insights.png" width="200" /> |
 
 ---
 
