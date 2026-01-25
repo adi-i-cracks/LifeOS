@@ -41,3 +41,26 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production
+.expo/
+web-build/
+dist/
+
+# Build artifacts
+*.apk
+*.aab
+android/
+ios/
+
+# Environment variables
+.env
+.env.local
+
+# MacOS junk
+.DS_Store

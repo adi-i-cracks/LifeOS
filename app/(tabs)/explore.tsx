@@ -1,112 +1,243 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useCallback, useState, useMemo } from 'react';
+import { StyleSheet, View, SectionList, Alert, LayoutAnimation, Platform, UIManager, TouchableOpacity } from 'react-native';
+import { Text, ActivityIndicator, useTheme, Surface, IconButton } from 'react-native-paper';
+import { useDatabase } from '@/context/DatabaseContext';
+import { getAllLogsWithTrackerInfo, deleteLog, LogWithTrackerInfo } from '@/services/database';
+import { useFocusEffect } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+if (Platform.OS === 'android') {
+  if (UIManager.setLayoutAnimationEnabledExperimental) {
+    UIManager.setLayoutAnimationEnabledExperimental(true);
+  }
+}
 
-export default function TabTwoScreen() {
+export default function HistoryScreen() {
+  const { db, isLoading: dbLoading } = useDatabase();
+  const theme = useTheme();
+  const [logs, setLogs] = useState<LogWithTrackerInfo[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadLogs = useCallback(async () => {
+    if (db) {
+      const data = await getAllLogsWithTrackerInfo(db);
+      setLogs(data);
+    }
+    setIsLoading(false);
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadLogs();
+    }, [loadLogs])
+  );
+
+  const sections = useMemo(() => {
+    const grouped = logs.reduce((acc, log) => {
+      const date = parseISO(log.timestamp.replace(' ', 'T'));
+      let dateStr = format(date, 'MMM d, yyyy');
+      if (isToday(date)) dateStr = 'Today';
+      else if (isYesterday(date)) dateStr = 'Yesterday';
+      else dateStr = format(date, 'MMM d');
+
+      if (!acc[dateStr]) acc[dateStr] = [];
+      acc[dateStr].push(log);
+      return acc;
+    }, {} as Record<string, LogWithTrackerInfo[]>);
+
+    return Object.keys(grouped).map(date => ({
+      title: date,
+      data: grouped[date]
+    }));
+  }, [logs]);
+
+  const handleDeleteLog = (id: number) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert(
+      'Delete Entry',
+      'Are you sure you want to remove this log?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive', 
+          onPress: async () => {
+            if (db) {
+              await deleteLog(db, id);
+              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+              setLogs(prev => prev.filter(l => l.id !== id));
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }
+          } 
+        }
+      ]
+    );
+  };
+
+  const formatValue = (log: LogWithTrackerInfo) => {
+    switch (log.tracker_type) {
+      case 'boolean':
+        return log.value === 'true' || log.value === '1' ? (
+          <Text style={{ color: '#4CAF50', fontWeight: '600' }}>Completed</Text>
+        ) : (
+          <Text style={{ color: '#F44336', fontWeight: '600' }}>Missed</Text>
+        );
+      case 'scalar':
+        return `Rating: ${log.value}/10`;
+      case 'counter':
+        return `Added +${log.value}`;
+      case 'text':
+        return log.value;
+      default:
+        return log.value;
+    }
+  };
+
+  const renderItem = ({ item }: { item: LogWithTrackerInfo }) => {
+    const date = parseISO(item.timestamp.replace(' ', 'T'));
+    const timeStr = format(date, 'h:mm a');
+
+    return (
+      <Surface style={styles.card} elevation={0}>
+        <View style={styles.itemRow}>
+          <View style={[styles.iconContainer, { backgroundColor: `${item.tracker_color}20` }]}>
+            <MaterialCommunityIcons name={item.tracker_icon as any || 'tag'} size={24} color={item.tracker_color} />
+          </View>
+          
+          <View style={styles.contentContainer}>
+            <Text variant="titleMedium" style={styles.trackerName}>{item.tracker_name}</Text>
+            <Text variant="bodyMedium" style={styles.valueText}>
+              {formatValue(item)}
+            </Text>
+          </View>
+
+          <View style={styles.rightContainer}>
+            <Text variant="bodySmall" style={styles.timeText}>{timeStr}</Text>
+            <IconButton 
+              icon="trash-can-outline" 
+              size={20} 
+              iconColor="#666"
+              onPress={() => handleDeleteLog(item.id)} 
+              style={styles.deleteButton}
+            />
+          </View>
+        </View>
+      </Surface>
+    );
+  };
+
+  if (dbLoading || isLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#fff" />
+      </View>
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderItem}
+        renderSectionHeader={({ section: { title } }) => (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionHeaderText}>{title.toUpperCase()}</Text>
+          </View>
+        )}
+        stickySectionHeadersEnabled={true}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <MaterialCommunityIcons name="history" size={80} color="#333" />
+            <Text variant="headlineSmall" style={styles.emptyText}>No history yet</Text>
+            <Text variant="bodyMedium" style={{ color: '#666' }}>Your tracked habits will appear here.</Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
+    backgroundColor: '#121212',
   },
-  titleContainer: {
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#121212',
+  },
+  listContent: {
+    paddingBottom: 40,
+  },
+  sectionHeader: {
+    backgroundColor: '#121212',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  sectionHeaderText: {
+    color: '#666',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+  },
+  card: {
+    backgroundColor: '#1E1E1E',
+    marginHorizontal: 16,
+    marginVertical: 6,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  itemRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    padding: 16,
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  contentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  trackerName: {
+    color: '#FFF',
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  valueText: {
+    color: '#BBB',
+  },
+  rightContainer: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  timeText: {
+    color: '#666',
+    fontWeight: '500',
+  },
+  deleteButton: {
+    margin: -8,
+    marginTop: 4,
+  },
+  empty: {
+    alignItems: 'center',
+    marginTop: 100,
+    paddingHorizontal: 40,
+  },
+  emptyText: {
+    marginTop: 16,
+    color: '#444',
+    fontWeight: 'bold',
   },
 });
