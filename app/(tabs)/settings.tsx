@@ -1,13 +1,72 @@
-import React from 'react';
-import { StyleSheet, View, ScrollView, Alert } from 'react-native';
-import { Text, List, Surface, Divider, useTheme, IconButton } from 'react-native-paper';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, ScrollView, Alert, Platform } from 'react-native';
+import { Text, List, Surface, Divider, useTheme, Switch } from 'react-native-paper';
 import { useDatabase } from '@/context/DatabaseContext';
 import { exportData, importData, clearAllData } from '@/services/database';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleDailyReminder, cancelReminders, registerForPushNotificationsAsync } from '@/services/notifications';
+
+const REMINDER_ENABLED_KEY = 'reminder_enabled';
+const REMINDER_TIME_KEY = 'reminder_time';
 
 export default function SettingsScreen() {
   const { db } = useDatabase();
   const theme = useTheme();
+
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderTime, setReminderTime] = useState(new Date(new Date().setHours(21, 0, 0, 0)));
+  const [showPicker, setShowPicker] = useState(false);
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const enabled = await AsyncStorage.getItem(REMINDER_ENABLED_KEY);
+      const time = await AsyncStorage.getItem(REMINDER_TIME_KEY);
+      
+      if (enabled !== null) {
+        setReminderEnabled(JSON.parse(enabled));
+      }
+      if (time !== null) {
+        setReminderTime(new Date(time));
+      }
+    } catch (e) {
+      console.error('Failed to load settings', e);
+    }
+  };
+
+  const handleToggleReminder = async (value: boolean) => {
+    setReminderEnabled(value);
+    await AsyncStorage.setItem(REMINDER_ENABLED_KEY, JSON.stringify(value));
+    
+    if (value) {
+      const status = await registerForPushNotificationsAsync();
+      if (status === 'granted') {
+        await scheduleDailyReminder(reminderTime.getHours(), reminderTime.getMinutes());
+      } else {
+        setReminderEnabled(false);
+        await AsyncStorage.setItem(REMINDER_ENABLED_KEY, JSON.stringify(false));
+        Alert.alert('Permission Denied', 'Please enable notifications in settings to use daily reminders.');
+      }
+    } else {
+      await cancelReminders();
+    }
+  };
+
+  const onTimeChange = async (event: any, selectedDate?: Date) => {
+    setShowPicker(Platform.OS === 'ios');
+    if (selectedDate) {
+      setReminderTime(selectedDate);
+      await AsyncStorage.setItem(REMINDER_TIME_KEY, selectedDate.toISOString());
+      if (reminderEnabled) {
+        await scheduleDailyReminder(selectedDate.getHours(), selectedDate.getMinutes());
+      }
+    }
+  };
 
   const handleExport = async () => {
     if (!db) return;
@@ -29,6 +88,45 @@ export default function SettingsScreen() {
       <View style={styles.header}>
         <Text variant="displaySmall" style={styles.title}>Settings</Text>
       </View>
+
+      <View style={styles.section}>
+        <Text variant="labelLarge" style={styles.sectionLabel}>NOTIFICATIONS</Text>
+        <Surface style={styles.card} elevation={1}>
+          <List.Item
+            title="Daily Reminder"
+            description="Get notified to log your day"
+            left={props => <List.Icon {...props} icon="bell-outline" />}
+            right={() => (
+              <Switch
+                value={reminderEnabled}
+                onValueChange={handleToggleReminder}
+                color={theme.colors.primary}
+              />
+            )}
+          />
+          {reminderEnabled && (
+            <>
+              <Divider />
+              <List.Item
+                title="Reminder Time"
+                description={reminderTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                left={props => <List.Icon {...props} icon="clock-outline" />}
+                onPress={() => setShowPicker(true)}
+              />
+            </>
+          )}
+        </Surface>
+      </View>
+
+      {showPicker && (
+        <DateTimePicker
+          value={reminderTime}
+          mode="time"
+          is24Hour={false}
+          display="default"
+          onChange={onTimeChange}
+        />
+      )}
 
       <View style={styles.section}>
         <Text variant="labelLarge" style={styles.sectionLabel}>DATA MANAGEMENT</Text>

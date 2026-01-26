@@ -218,7 +218,7 @@ export default function StatsScreen() {
                 {selectedTracker.type === 'scalar' || selectedTracker.type === 'counter' ? (
                   // @ts-ignore
                   <LineChart
-                    ref={chartRef}
+                    ref={chartRef as any}
                     data={stats.chartData}
                     curved={false}
                     areaChart

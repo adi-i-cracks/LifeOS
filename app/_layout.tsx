@@ -11,6 +11,19 @@ import { DatabaseProvider, useDatabase } from '@/context/DatabaseContext';
 import { PaperProvider, Snackbar } from 'react-native-paper';
 import * as Linking from 'expo-linking';
 import { addLog, getTrackers } from '@/services/database';
+import * as Notifications from 'expo-notifications';
+
+// Set up notification handler
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+    priority: Notifications.AndroidNotificationPriority.MAX,
+  }),
+});
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
