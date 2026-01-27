@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView, Alert, Platform } from 'react-native';
+import { StyleSheet, View, ScrollView, Alert, Platform, TouchableOpacity } from 'react-native';
 import { Text, List, Surface, Divider, useTheme, Switch } from 'react-native-paper';
 import { useDatabase } from '@/context/DatabaseContext';
 import { exportData, importData, clearAllData } from '@/services/database';
@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { scheduleDailyReminder, cancelReminders, registerForPushNotificationsAsync } from '@/services/notifications';
+import { useRouter } from 'expo-router';
 
 const REMINDER_ENABLED_KEY = 'reminder_enabled';
 const REMINDER_TIME_KEY = 'reminder_time';
@@ -14,6 +15,7 @@ const REMINDER_TIME_KEY = 'reminder_time';
 export default function SettingsScreen() {
   const { db } = useDatabase();
   const theme = useTheme();
+  const router = useRouter();
 
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState(new Date(new Date().setHours(21, 0, 0, 0)));
@@ -50,11 +52,18 @@ export default function SettingsScreen() {
       } else {
         setReminderEnabled(false);
         await AsyncStorage.setItem(REMINDER_ENABLED_KEY, JSON.stringify(false));
-        Alert.alert('Permission Denied', 'Please enable notifications in settings to use daily reminders.');
       }
     } else {
       await cancelReminders();
     }
+  };
+
+  const showTroubleshootAlert = () => {
+    Alert.alert(
+      'Notification Troubleshooting',
+      'If you are not receiving notifications (especially on Xiaomi/Samsung/Huawei devices), please try the following:\n\n1. Go to App Info.\n2. Enable "Autostart".\n3. Set Battery Saver to "No Restrictions".',
+      [{ text: 'Got it' }]
+    );
   };
 
   const onTimeChange = async (event: any, selectedDate?: Date) => {
@@ -115,6 +124,10 @@ export default function SettingsScreen() {
               />
             </>
           )}
+          <Divider />
+          <TouchableOpacity onPress={showTroubleshootAlert}>
+            <Text style={styles.troubleshootText}>Not working?</Text>
+          </TouchableOpacity>
         </Surface>
       </View>
 
@@ -162,9 +175,10 @@ export default function SettingsScreen() {
         <Surface style={styles.card} elevation={1}>
           <List.Item
             title="Shortcuts / NFC Setup"
-            description="Automate logging with NFC tags (Coming Soon)"
+            description="Automate logging with NFC tags"
             left={props => <List.Icon {...props} icon="link-variant" />}
-            onPress={() => Alert.alert('Coming Soon', 'NFC automation will be available in a future update.')}
+            onPress={() => router.push('/shortcuts')}
+            right={props => <List.Icon {...props} icon="chevron-right" />}
           />
           <Divider />
           <List.Item
@@ -193,5 +207,12 @@ const styles = StyleSheet.create({
   sectionLabel: { color: '#888', marginBottom: 8, marginLeft: 4, letterSpacing: 1 },
   card: { borderRadius: 16, backgroundColor: '#1E1E1E', overflow: 'hidden' },
   footer: { alignItems: 'center', marginTop: 20, flexDirection: 'row', justifyContent: 'center' },
-  footerText: { color: '#555', marginLeft: 8 }
+  footerText: { color: '#555', marginLeft: 8 },
+  troubleshootText: {
+    color: '#888',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingVertical: 12,
+    textDecorationLine: 'underline',
+  }
 });

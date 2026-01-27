@@ -12,6 +12,7 @@ import { PaperProvider, Snackbar } from 'react-native-paper';
 import * as Linking from 'expo-linking';
 import { addLog, getTrackers } from '@/services/database';
 import * as Notifications from 'expo-notifications';
+import { registerForPushNotificationsAsync } from '@/services/notifications';
 
 // Set up notification handler
 Notifications.setNotificationHandler({
@@ -92,6 +93,11 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   useEffect(() => {
+    // Initialize Notifications
+    registerForPushNotificationsAsync().then(() => {
+      console.log('Notification Channel Created');
+    });
+    
     SplashScreen.hideAsync();
   }, []);
 
