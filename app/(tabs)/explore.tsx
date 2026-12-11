@@ -1,12 +1,33 @@
 import React, { useCallback, useState, useMemo } from 'react';
-import { StyleSheet, View, SectionList, Alert, LayoutAnimation, Platform, UIManager, TouchableOpacity } from 'react-native';
-import { Text, ActivityIndicator, useTheme, Surface, IconButton } from 'react-native-paper';
+import {
+  StyleSheet,
+  View,
+  SectionList,
+  Alert,
+  LayoutAnimation,
+  Platform,
+  UIManager,
+  ScrollView,
+} from 'react-native';
+import {
+  Text,
+  ActivityIndicator,
+  Surface,
+  IconButton,
+  TextInput,
+  Chip,
+} from 'react-native-paper';
 import { useDatabase } from '@/context/DatabaseContext';
-import { getAllLogsWithTrackerInfo, deleteLog, LogWithTrackerInfo } from '@/services/database';
+import {
+  getAllLogsWithTrackerInfo,
+  deleteLog,
+  LogWithTrackerInfo,
+  safeParseTimestamp,
+} from '@/services/database';
 import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { format, isToday, isYesterday, parseISO } from 'date-fns';
+import { format, isToday, isYesterday } from 'date-fns';
 
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
@@ -16,9 +37,10 @@ if (Platform.OS === 'android') {
 
 export default function HistoryScreen() {
   const { db, isLoading: dbLoading } = useDatabase();
-  const theme = useTheme();
   const [logs, setLogs] = useState<LogWithTrackerInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTrackerName, setSelectedTrackerName] = useState<string>('all');
 
   const loadLogs = useCallback(async () => {
     if (db) {
@@ -31,49 +53,67 @@ export default function HistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       loadLogs();
-    }, [loadLogs])
+    }, [loadLogs]),
   );
 
-  const sections = useMemo(() => {
-    const grouped = logs.reduce((acc, log) => {
-      const date = parseISO(log.timestamp.replace(' ', 'T'));
-      let dateStr = format(date, 'MMM d, yyyy');
-      if (isToday(date)) dateStr = 'Today';
-      else if (isYesterday(date)) dateStr = 'Yesterday';
-      else dateStr = format(date, 'MMM d');
-
-      if (!acc[dateStr]) acc[dateStr] = [];
-      acc[dateStr].push(log);
-      return acc;
-    }, {} as Record<string, LogWithTrackerInfo[]>);
-
-    return Object.keys(grouped).map(date => ({
-      title: date,
-      data: grouped[date]
-    }));
+  const trackerNames = useMemo(() => {
+    const names = Array.from(new Set(logs.map((l) => l.tracker_name))).sort();
+    return names;
   }, [logs]);
+
+  const filteredLogs = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return logs.filter((log) => {
+      if (selectedTrackerName !== 'all' && log.tracker_name !== selectedTrackerName)
+        return false;
+      if (query) {
+        const hay = `${log.tracker_name} ${log.value} ${log.note ?? ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }, [logs, selectedTrackerName, searchQuery]);
+
+  const sections = useMemo(() => {
+    const grouped = filteredLogs.reduce(
+      (acc, log) => {
+        const date = safeParseTimestamp(log.timestamp);
+        if (Number.isNaN(date.getTime())) return acc;
+        let dateStr = format(date, 'MMM d, yyyy');
+        if (isToday(date)) dateStr = 'Today';
+        else if (isYesterday(date)) dateStr = 'Yesterday';
+        else dateStr = format(date, 'MMM d');
+
+        if (!acc[dateStr]) acc[dateStr] = [];
+        acc[dateStr].push(log);
+        return acc;
+      },
+      {} as Record<string, LogWithTrackerInfo[]>,
+    );
+
+    return Object.keys(grouped).map((date) => ({
+      title: date,
+      data: grouped[date],
+    }));
+  }, [filteredLogs]);
 
   const handleDeleteLog = (id: number) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert(
-      'Delete Entry',
-      'Are you sure you want to remove this log?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Delete', 
-          style: 'destructive', 
-          onPress: async () => {
-            if (db) {
-              await deleteLog(db, id);
-              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-              setLogs(prev => prev.filter(l => l.id !== id));
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            }
-          } 
-        }
-      ]
-    );
+    Alert.alert('Delete Entry', 'Are you sure you want to remove this log?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          if (db) {
+            await deleteLog(db, id);
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setLogs((prev) => prev.filter((l) => l.id !== id));
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
+        },
+      },
+    ]);
   };
 
   const formatValue = (log: LogWithTrackerInfo) => {
@@ -96,30 +136,40 @@ export default function HistoryScreen() {
   };
 
   const renderItem = ({ item }: { item: LogWithTrackerInfo }) => {
-    const date = parseISO(item.timestamp.replace(' ', 'T'));
-    const timeStr = format(date, 'h:mm a');
+    const date = safeParseTimestamp(item.timestamp);
+    const timeStr = Number.isNaN(date.getTime()) ? '' : format(date, 'h:mm a');
 
     return (
       <Surface style={styles.card} elevation={0}>
         <View style={styles.itemRow}>
-          <View style={[styles.iconContainer, { backgroundColor: `${item.tracker_color}20` }]}>
-            <MaterialCommunityIcons name={item.tracker_icon as any || 'tag'} size={24} color={item.tracker_color} />
+          <View
+            style={[styles.iconContainer, { backgroundColor: `${item.tracker_color}20` }]}
+          >
+            <MaterialCommunityIcons
+              name={(item.tracker_icon as any) || 'tag'}
+              size={24}
+              color={item.tracker_color}
+            />
           </View>
-          
+
           <View style={styles.contentContainer}>
-            <Text variant="titleMedium" style={styles.trackerName}>{item.tracker_name}</Text>
+            <Text variant="titleMedium" style={styles.trackerName}>
+              {item.tracker_name}
+            </Text>
             <Text variant="bodyMedium" style={styles.valueText}>
               {formatValue(item)}
             </Text>
           </View>
 
           <View style={styles.rightContainer}>
-            <Text variant="bodySmall" style={styles.timeText}>{timeStr}</Text>
-            <IconButton 
-              icon="trash-can-outline" 
-              size={20} 
+            <Text variant="bodySmall" style={styles.timeText}>
+              {timeStr}
+            </Text>
+            <IconButton
+              icon="trash-can-outline"
+              size={20}
               iconColor="#666"
-              onPress={() => handleDeleteLog(item.id)} 
+              onPress={() => handleDeleteLog(item.id)}
               style={styles.deleteButton}
             />
           </View>
@@ -138,6 +188,49 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
+      {logs.length > 0 && (
+        <View style={styles.filterBar}>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search history..."
+            mode="outlined"
+            dense
+            left={<TextInput.Icon icon="magnify" />}
+            right={
+              searchQuery ? (
+                <TextInput.Icon icon="close" onPress={() => setSearchQuery('')} />
+              ) : undefined
+            }
+            style={styles.searchInput}
+          />
+          {trackerNames.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              <Chip
+                selected={selectedTrackerName === 'all'}
+                onPress={() => setSelectedTrackerName('all')}
+                compact
+              >
+                All
+              </Chip>
+              {trackerNames.map((name) => (
+                <Chip
+                  key={name}
+                  selected={selectedTrackerName === name}
+                  onPress={() => setSelectedTrackerName(name)}
+                  compact
+                >
+                  {name}
+                </Chip>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id.toString()}
@@ -152,8 +245,12 @@ export default function HistoryScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <MaterialCommunityIcons name="history" size={80} color="#333" />
-            <Text variant="headlineSmall" style={styles.emptyText}>No history yet</Text>
-            <Text variant="bodyMedium" style={{ color: '#666' }}>Your tracked habits will appear here.</Text>
+            <Text variant="headlineSmall" style={styles.emptyText}>
+              No history yet
+            </Text>
+            <Text variant="bodyMedium" style={{ color: '#666' }}>
+              Your tracked habits will appear here.
+            </Text>
           </View>
         }
       />
@@ -165,6 +262,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#121212',
+  },
+  filterBar: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+    gap: 8,
+  },
+  searchInput: {
+    backgroundColor: '#1E1E1E',
+  },
+  chipRow: {
+    gap: 8,
+    paddingVertical: 4,
   },
   center: {
     flex: 1,

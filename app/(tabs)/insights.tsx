@@ -3,7 +3,13 @@ import { StyleSheet, View, ScrollView } from 'react-native';
 import { Text, ActivityIndicator, Card, Surface, useTheme } from 'react-native-paper';
 import { useDatabase } from '@/context/DatabaseContext';
 import { useFocusEffect } from 'expo-router';
-import { calculateCorrelations, Insight, getOrbState, OrbState, generateWeeklyStory } from '@/services/analysis';
+import {
+  calculateCorrelations,
+  Insight,
+  getOrbState,
+  OrbState,
+  generateWeeklyStory,
+} from '@/services/analysis';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SoulOrb } from '@/components/SoulOrb';
 
@@ -22,15 +28,14 @@ export default function InsightsScreen() {
       const [results, orb, story] = await Promise.all([
         calculateCorrelations(db),
         getOrbState(db),
-        generateWeeklyStory(db)
+        generateWeeklyStory(db),
       ]);
-      
+
       setInsights(results);
       setOrbState(orb);
       setSummary(story);
-      
     } catch (error) {
-      console.error("Error loading insights:", error);
+      console.error('Error loading insights:', error);
     } finally {
       setLoading(false);
     }
@@ -39,7 +44,7 @@ export default function InsightsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadInsights();
-    }, [loadInsights])
+    }, [loadInsights]),
   );
 
   if (dbLoading || loading) {
@@ -54,14 +59,21 @@ export default function InsightsScreen() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: '#121212' }]}>
       <View style={styles.header}>
-        <Text variant="displaySmall" style={styles.title}>Insights</Text>
-        <Text variant="bodyLarge" style={styles.subtitle}>Discover hidden connections in your daily data.</Text>
+        <Text variant="displaySmall" style={styles.title}>
+          Insights
+        </Text>
+        <Text variant="bodyLarge" style={styles.subtitle}>
+          Discover hidden connections in your daily data.
+        </Text>
       </View>
 
       {orbState && (
         <View style={styles.orbContainer}>
           <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
-          <Text variant="titleMedium" style={[styles.orbLabel, { color: orbState.moodColor }]}>
+          <Text
+            variant="titleMedium"
+            style={[styles.orbLabel, { color: orbState.moodColor }]}
+          >
             Current State: {orbState.label}
           </Text>
         </View>
@@ -70,23 +82,28 @@ export default function InsightsScreen() {
       <Surface style={styles.summaryCard} elevation={2}>
         <View style={styles.summaryHeader}>
           <MaterialCommunityIcons name="brain" size={24} color={theme.colors.primary} />
-          <Text variant="titleMedium" style={styles.summaryTitle}>LifeOS Intelligence</Text>
+          <Text variant="titleMedium" style={styles.summaryTitle}>
+            LifeOS Intelligence
+          </Text>
         </View>
         <Text variant="bodyMedium" style={styles.summaryText}>
           {summary}
         </Text>
       </Surface>
 
-      <Text variant="titleLarge" style={styles.sectionTitle}>Correlations</Text>
-      
+      <Text variant="titleLarge" style={styles.sectionTitle}>
+        Correlations
+      </Text>
+
       {insights.length > 0 ? (
-        insights.map((insight, index) => (
-          <PatternCard key={index} insight={insight} />
-        ))
+        insights.map((insight, index) => <PatternCard key={index} insight={insight} />)
       ) : (
         <View style={styles.emptyState}>
           <MaterialCommunityIcons name="connection" size={60} color="#333" />
-          <Text style={styles.emptyText}>Keep logging to unlock deep patterns. We look for correlations between different areas of your life.</Text>
+          <Text style={styles.emptyText}>
+            Keep logging to unlock deep patterns. We look for correlations between
+            different areas of your life.
+          </Text>
         </View>
       )}
 
@@ -99,19 +116,42 @@ function PatternCard({ insight }: { insight: Insight }) {
   const isPositive = insight.type === 'Positive';
   const strength = Math.abs(insight.score);
   const strengthText = strength > 0.8 ? 'Strong' : 'Moderate';
-  
+
   return (
     <Card style={styles.patternCard}>
       <Card.Content>
         <View style={styles.patternHeader}>
           <View style={styles.iconPair}>
-             <Surface style={[styles.iconSurface, { backgroundColor: insight.trackerA.color + '20' }]}>
-                <MaterialCommunityIcons name={insight.trackerA.icon as any} size={24} color={insight.trackerA.color} />
-             </Surface>
-             <MaterialCommunityIcons name="arrow-right-thick" size={20} color="#555" style={{ marginHorizontal: 8 }} />
-             <Surface style={[styles.iconSurface, { backgroundColor: insight.trackerB.color + '20' }]}>
-                <MaterialCommunityIcons name={insight.trackerB.icon as any} size={24} color={insight.trackerB.color} />
-             </Surface>
+            <Surface
+              style={[
+                styles.iconSurface,
+                { backgroundColor: insight.trackerA.color + '20' },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={insight.trackerA.icon as any}
+                size={24}
+                color={insight.trackerA.color}
+              />
+            </Surface>
+            <MaterialCommunityIcons
+              name="arrow-right-thick"
+              size={20}
+              color="#555"
+              style={{ marginHorizontal: 8 }}
+            />
+            <Surface
+              style={[
+                styles.iconSurface,
+                { backgroundColor: insight.trackerB.color + '20' },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={insight.trackerB.icon as any}
+                size={24}
+                color={insight.trackerB.color}
+              />
+            </Surface>
           </View>
           <View style={styles.badgeContainer}>
             {insight.lag === 1 && (
@@ -119,8 +159,15 @@ function PatternCard({ insight }: { insight: Insight }) {
                 <Text style={styles.badgeText}>⏳ Delayed Effect</Text>
               </View>
             )}
-            <View style={[styles.badge, { backgroundColor: isPositive ? '#1B5E20' : '#B71C1C' }]}>
-              <Text style={styles.badgeText}>{strengthText} {insight.type}</Text>
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: isPositive ? '#1B5E20' : '#B71C1C' },
+              ]}
+            >
+              <Text style={styles.badgeText}>
+                {strengthText} {insight.type}
+              </Text>
             </View>
           </View>
         </View>
@@ -130,12 +177,12 @@ function PatternCard({ insight }: { insight: Insight }) {
             {insight.trackerA.name} & {insight.trackerB.name}
           </Text>
           {insight.trackerA.type === 'text' && (
-             <View style={styles.typeBadge}>
-               <Text style={styles.typeBadgeText}>📝 Word Count</Text>
-             </View>
+            <View style={styles.typeBadge}>
+              <Text style={styles.typeBadgeText}>📝 Word Count</Text>
+            </View>
           )}
         </View>
-        
+
         <Text variant="bodyMedium" style={styles.patternDescription}>
           {insight.description}
         </Text>
@@ -146,36 +193,72 @@ function PatternCard({ insight }: { insight: Insight }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#121212' },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#121212',
+  },
   header: { marginBottom: 24, marginTop: 20 },
   title: { fontWeight: 'bold', color: '#FFF' },
   subtitle: { color: '#888', marginTop: 4 },
   orbContainer: { alignItems: 'center', marginBottom: 32 },
-  orbLabel: { marginTop: -20, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 1 },
-  summaryCard: { padding: 20, borderRadius: 24, backgroundColor: '#1E1E1E', marginBottom: 32 },
+  orbLabel: {
+    marginTop: -20,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  summaryCard: {
+    padding: 20,
+    borderRadius: 24,
+    backgroundColor: '#1E1E1E',
+    marginBottom: 32,
+  },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   summaryTitle: { marginLeft: 10, fontWeight: 'bold', color: '#FFF' },
   summaryText: { color: '#CCC', lineHeight: 22 },
   sectionTitle: { marginBottom: 16, fontWeight: 'bold', color: '#FFF', marginLeft: 4 },
   patternCard: { marginBottom: 16, borderRadius: 24, backgroundColor: '#1E1E1E' },
-  patternHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  patternHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   iconPair: { flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 },
-  iconSurface: { width: 44, height: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  badgeContainer: { 
-    flexDirection: 'row', 
-    justifyContent: 'flex-end', 
-    alignItems: 'center', 
-    flexWrap: 'wrap', 
+  iconSurface: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
-    maxWidth: '60%'
+    maxWidth: '60%',
   },
   badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20 },
   badgeText: { color: '#FFF', fontSize: 10, fontWeight: 'bold' },
-  titleContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' },
+  titleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
   patternTitle: { fontWeight: 'bold', color: '#FFF', marginRight: 8 },
-  typeBadge: { backgroundColor: '#333', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
+  typeBadge: {
+    backgroundColor: '#333',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
   typeBadgeText: { color: '#AAA', fontSize: 10 },
   patternDescription: { color: '#888', lineHeight: 20 },
   emptyState: { alignItems: 'center', marginTop: 40, paddingHorizontal: 40 },
-  emptyText: { color: '#555', textAlign: 'center', marginTop: 16, lineHeight: 22 }
+  emptyText: { color: '#555', textAlign: 'center', marginTop: 16, lineHeight: 22 },
 });

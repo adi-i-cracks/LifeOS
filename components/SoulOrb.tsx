@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withRepeat, 
-  withTiming, 
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
   withSequence,
-  Easing
+  Easing,
 } from 'react-native-reanimated';
 
 interface SoulOrbProps {
@@ -20,21 +20,21 @@ export const SoulOrb: React.FC<SoulOrbProps> = ({ moodColor, pulseSpeed }) => {
 
   useEffect(() => {
     scale.value = withRepeat(
-      withTiming(1.15, { 
-        duration: pulseSpeed, 
-        easing: Easing.inOut(Easing.ease) 
+      withTiming(1.15, {
+        duration: pulseSpeed,
+        easing: Easing.inOut(Easing.ease),
       }),
       -1,
-      true
+      true,
     );
-    
+
     opacity.value = withRepeat(
-      withTiming(1, { 
-        duration: pulseSpeed, 
-        easing: Easing.inOut(Easing.ease) 
+      withTiming(1, {
+        duration: pulseSpeed,
+        easing: Easing.inOut(Easing.ease),
       }),
       -1,
-      true
+      true,
     );
   }, [pulseSpeed]);
 
@@ -79,5 +79,5 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 2,
-  }
+  },
 });

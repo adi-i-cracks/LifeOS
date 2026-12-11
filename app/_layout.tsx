@@ -31,30 +31,35 @@ SplashScreen.preventAutoHideAsync();
 
 function DeepLinkHandler({ children }: { children: React.ReactNode }) {
   const { db } = useDatabase();
-  const [snackbar, setSnackbar] = useState<{ visible: boolean, message: string }>({ visible: false, message: '' });
+  const [snackbar, setSnackbar] = useState<{ visible: boolean; message: string }>({
+    visible: false,
+    message: '',
+  });
 
   const handleDeepLink = async (url: string) => {
     if (!db) return;
-    
+
     const { hostname, queryParams } = Linking.parse(url);
-    
+
     if (hostname === 'log' && queryParams) {
       const trackerName = queryParams.tracker as string;
-      const value = queryParams.value as string || '1';
-      
+      const value = (queryParams.value as string) || '1';
+
       const trackers = await getTrackers(db);
-      const tracker = trackers.find(t => t.name.toLowerCase() === trackerName?.toLowerCase());
-      
+      const tracker = trackers.find(
+        (t) => t.name.toLowerCase() === trackerName?.toLowerCase(),
+      );
+
       if (tracker) {
         const numValue = parseFloat(value); // Ensure it is a number
-        
+
         await addLog(
           db,
           tracker.id,
           numValue,
           new Date(),
           tracker.type,
-          'Logged via Shortcut' // Pass the note here
+          'Logged via Shortcut', // Pass the note here
         );
         setSnackbar({ visible: true, message: `Successfully logged ${tracker.name}` });
       }
@@ -97,7 +102,7 @@ export default function RootLayout() {
     registerForPushNotificationsAsync().then(() => {
       console.log('Notification Channel Created');
     });
-    
+
     SplashScreen.hideAsync();
   }, []);
 
@@ -108,7 +113,10 @@ export default function RootLayout() {
           <DeepLinkHandler>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="trackers/create" options={{ presentation: 'modal', title: 'New Tracker' }} />
+              <Stack.Screen
+                name="trackers/create"
+                options={{ presentation: 'modal', title: 'New Tracker' }}
+              />
               <Stack.Screen name="+not-found" />
             </Stack>
           </DeepLinkHandler>

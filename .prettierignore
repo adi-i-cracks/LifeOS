@@ -1,0 +1,5 @@
+dist/
+node_modules/
+.aistudio/
+bun.lock
+tsconfig.tsbuildinfo

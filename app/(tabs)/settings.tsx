@@ -1,13 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ScrollView, Alert, Platform, TouchableOpacity } from 'react-native';
-import { Text, List, Surface, Divider, useTheme, Switch } from 'react-native-paper';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  Alert,
+  Platform,
+  TouchableOpacity,
+} from 'react-native';
+import {
+  Text,
+  List,
+  Surface,
+  Divider,
+  useTheme,
+  Switch,
+  IconButton,
+} from 'react-native-paper';
 import { useDatabase } from '@/context/DatabaseContext';
-import { exportData, importData, clearAllData } from '@/services/database';
+import {
+  exportData,
+  importData,
+  clearAllData,
+  getArchivedTrackers,
+  restoreTracker,
+  deleteTracker,
+  Tracker,
+} from '@/services/database';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { scheduleDailyReminder, cancelReminders, registerForPushNotificationsAsync } from '@/services/notifications';
-import { useRouter } from 'expo-router';
+import {
+  scheduleDailyReminder,
+  cancelReminders,
+  registerForPushNotificationsAsync,
+} from '@/services/notifications';
+import { useRouter, useFocusEffect } from 'expo-router';
 
 const REMINDER_ENABLED_KEY = 'reminder_enabled';
 const REMINDER_TIME_KEY = 'reminder_time';
@@ -18,18 +45,33 @@ export default function SettingsScreen() {
   const router = useRouter();
 
   const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [reminderTime, setReminderTime] = useState(new Date(new Date().setHours(21, 0, 0, 0)));
+  const [reminderTime, setReminderTime] = useState(
+    new Date(new Date().setHours(21, 0, 0, 0)),
+  );
   const [showPicker, setShowPicker] = useState(false);
+  const [archivedTrackers, setArchivedTrackers] = useState<Tracker[]>([]);
+
+  const loadArchived = useCallback(async () => {
+    if (!db) return;
+    const list = await getArchivedTrackers(db);
+    setArchivedTrackers(list);
+  }, [db]);
 
   useEffect(() => {
     loadSettings();
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      loadArchived();
+    }, [loadArchived]),
+  );
+
   const loadSettings = async () => {
     try {
       const enabled = await AsyncStorage.getItem(REMINDER_ENABLED_KEY);
       const time = await AsyncStorage.getItem(REMINDER_TIME_KEY);
-      
+
       if (enabled !== null) {
         setReminderEnabled(JSON.parse(enabled));
       }
@@ -44,7 +86,7 @@ export default function SettingsScreen() {
   const handleToggleReminder = async (value: boolean) => {
     setReminderEnabled(value);
     await AsyncStorage.setItem(REMINDER_ENABLED_KEY, JSON.stringify(value));
-    
+
     if (value) {
       const status = await registerForPushNotificationsAsync();
       if (status === 'granted') {
@@ -62,7 +104,7 @@ export default function SettingsScreen() {
     Alert.alert(
       'Notification Troubleshooting',
       'If you are not receiving notifications (especially on Xiaomi/Samsung/Huawei devices), please try the following:\n\n1. Go to App Info.\n2. Enable "Autostart".\n3. Set Battery Saver to "No Restrictions".',
-      [{ text: 'Got it' }]
+      [{ text: 'Got it' }],
     );
   };
 
@@ -92,19 +134,44 @@ export default function SettingsScreen() {
     await clearAllData(db);
   };
 
+  const handleRestoreTracker = async (id: number) => {
+    if (!db) return;
+    await restoreTracker(db, id);
+    await loadArchived();
+  };
+
+  const handleDeleteArchived = (tracker: Tracker) => {
+    if (!db) return;
+    Alert.alert('Delete Permanently', `Delete "${tracker.name}" and all of its logs?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteTracker(db, tracker.id);
+          await loadArchived();
+        },
+      },
+    ]);
+  };
+
   return (
     <ScrollView style={[styles.container, { backgroundColor: '#121212' }]}>
       <View style={styles.header}>
-        <Text variant="displaySmall" style={styles.title}>Settings</Text>
+        <Text variant="displaySmall" style={styles.title}>
+          Settings
+        </Text>
       </View>
 
       <View style={styles.section}>
-        <Text variant="labelLarge" style={styles.sectionLabel}>NOTIFICATIONS</Text>
+        <Text variant="labelLarge" style={styles.sectionLabel}>
+          NOTIFICATIONS
+        </Text>
         <Surface style={styles.card} elevation={1}>
           <List.Item
             title="Daily Reminder"
             description="Get notified to log your day"
-            left={props => <List.Icon {...props} icon="bell-outline" />}
+            left={(props) => <List.Icon {...props} icon="bell-outline" />}
             right={() => (
               <Switch
                 value={reminderEnabled}
@@ -118,8 +185,11 @@ export default function SettingsScreen() {
               <Divider />
               <List.Item
                 title="Reminder Time"
-                description={reminderTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                left={props => <List.Icon {...props} icon="clock-outline" />}
+                description={reminderTime.toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                left={(props) => <List.Icon {...props} icon="clock-outline" />}
                 onPress={() => setShowPicker(true)}
               />
             </>
@@ -141,59 +211,108 @@ export default function SettingsScreen() {
         />
       )}
 
+      {archivedTrackers.length > 0 && (
+        <View style={styles.section}>
+          <Text variant="labelLarge" style={styles.sectionLabel}>
+            ARCHIVED TRACKERS
+          </Text>
+          <Surface style={styles.card} elevation={1}>
+            {archivedTrackers.map((t, index) => (
+              <React.Fragment key={t.id}>
+                {index > 0 && <Divider />}
+                <List.Item
+                  title={t.name}
+                  description={t.type}
+                  left={() => (
+                    <View style={{ justifyContent: 'center', marginLeft: 12 }}>
+                      <MaterialCommunityIcons
+                        name={t.icon as any}
+                        size={24}
+                        color={t.color}
+                      />
+                    </View>
+                  )}
+                  right={() => (
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <IconButton
+                        icon="restore"
+                        onPress={() => handleRestoreTracker(t.id)}
+                      />
+                      <IconButton
+                        icon="delete-outline"
+                        iconColor={theme.colors.error}
+                        onPress={() => handleDeleteArchived(t)}
+                      />
+                    </View>
+                  )}
+                />
+              </React.Fragment>
+            ))}
+          </Surface>
+        </View>
+      )}
+
       <View style={styles.section}>
-        <Text variant="labelLarge" style={styles.sectionLabel}>DATA MANAGEMENT</Text>
+        <Text variant="labelLarge" style={styles.sectionLabel}>
+          DATA MANAGEMENT
+        </Text>
         <Surface style={styles.card} elevation={1}>
           <List.Item
             title="Export Data"
             description="Backup your trackers and logs to a JSON file"
-            left={props => <List.Icon {...props} icon="download" />}
+            left={(props) => <List.Icon {...props} icon="download" />}
             onPress={handleExport}
-            right={props => <List.Icon {...props} icon="chevron-right" />}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
           <Divider />
           <List.Item
             title="Import Data"
             description="Restore your data from a backup file"
-            left={props => <List.Icon {...props} icon="upload" />}
+            left={(props) => <List.Icon {...props} icon="upload" />}
             onPress={handleImport}
-            right={props => <List.Icon {...props} icon="chevron-right" />}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
           <Divider />
           <List.Item
             title="Clear All Data"
             titleStyle={{ color: theme.colors.error }}
             description="Permanently delete all trackers and logs"
-            left={props => <List.Icon {...props} icon="delete" color={theme.colors.error} />}
+            left={(props) => (
+              <List.Icon {...props} icon="delete" color={theme.colors.error} />
+            )}
             onPress={handleClearData}
           />
         </Surface>
       </View>
 
       <View style={styles.section}>
-        <Text variant="labelLarge" style={styles.sectionLabel}>APP</Text>
+        <Text variant="labelLarge" style={styles.sectionLabel}>
+          APP
+        </Text>
         <Surface style={styles.card} elevation={1}>
           <List.Item
             title="Shortcuts / NFC Setup"
             description="Automate logging with NFC tags"
-            left={props => <List.Icon {...props} icon="link-variant" />}
+            left={(props) => <List.Icon {...props} icon="link-variant" />}
             onPress={() => router.push('/shortcuts')}
-            right={props => <List.Icon {...props} icon="chevron-right" />}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
           <Divider />
           <List.Item
             title="Version"
             description="1.0.0"
-            left={props => <List.Icon {...props} icon="information" />}
+            left={(props) => <List.Icon {...props} icon="information" />}
           />
         </Surface>
       </View>
 
       <View style={styles.footer}>
         <MaterialCommunityIcons name="heart" size={16} color={theme.colors.primary} />
-        <Text variant="bodySmall" style={styles.footerText}>Built for privacy and performance</Text>
+        <Text variant="bodySmall" style={styles.footerText}>
+          Built for privacy and performance
+        </Text>
       </View>
-      
+
       <View style={{ height: 40 }} />
     </ScrollView>
   );
@@ -206,7 +325,12 @@ const styles = StyleSheet.create({
   section: { marginBottom: 24 },
   sectionLabel: { color: '#888', marginBottom: 8, marginLeft: 4, letterSpacing: 1 },
   card: { borderRadius: 16, backgroundColor: '#1E1E1E', overflow: 'hidden' },
-  footer: { alignItems: 'center', marginTop: 20, flexDirection: 'row', justifyContent: 'center' },
+  footer: {
+    alignItems: 'center',
+    marginTop: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
   footerText: { color: '#555', marginLeft: 8 },
   troubleshootText: {
     color: '#888',
@@ -214,5 +338,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 12,
     textDecorationLine: 'underline',
-  }
+  },
 });

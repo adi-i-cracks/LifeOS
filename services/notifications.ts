@@ -21,7 +21,10 @@ export async function registerForPushNotificationsAsync() {
         finalStatus = status;
       }
       if (finalStatus !== 'granted') {
-        Alert.alert('Permission Required', 'Please enable notifications in Settings to use Reminders.');
+        Alert.alert(
+          'Permission Required',
+          'Please enable notifications in Settings to use Reminders.',
+        );
         return 'denied';
       }
       return finalStatus;
@@ -49,14 +52,14 @@ export async function scheduleDailyReminder(hour: number, minute: number) {
   // 2. Schedule new one with Explicit DAILY type
   const id = await Notifications.scheduleNotificationAsync({
     content: {
-      title: "Time to log!",
-      body: "Capture your day in LifeOS.",
+      title: 'Time to log!',
+      body: 'Capture your day in LifeOS.',
       sound: true,
       priority: Notifications.AndroidNotificationPriority.HIGH,
     },
     trigger: {
       // Explicitly tell Android this is a Daily trigger
-      type: Notifications.SchedulableTriggerInputTypes.DAILY, 
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: hour,
       minute: minute,
     },

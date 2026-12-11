@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, FlatList, TouchableOpacity, View, Alert, ToastAndroid, Platform } from 'react-native';
+import {
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  View,
+  Alert,
+  ToastAndroid,
+  Platform,
+} from 'react-native';
 import { useDatabase } from '../context/DatabaseContext';
 import { getTrackers, Tracker } from '../services/database';
 import { ThemedText } from '../components/themed-text';
@@ -31,7 +39,10 @@ export default function ShortcutsScreen() {
     if (Platform.OS === 'android') {
       ToastAndroid.show('Link Copied!', ToastAndroid.SHORT);
     } else {
-      Alert.alert('Link Copied!', 'Write this to an NFC tag using an app like "NFC Tools", or use it in a Widget.');
+      Alert.alert(
+        'Link Copied!',
+        'Write this to an NFC tag using an app like "NFC Tools", or use it in a Widget.',
+      );
     }
   };
 
@@ -52,13 +63,18 @@ export default function ShortcutsScreen() {
     }
 
     return (
-      <View style={[styles.card, { borderBottomColor: colorScheme === 'dark' ? '#333' : '#ccc' }]}>
+      <View
+        style={[
+          styles.card,
+          { borderBottomColor: colorScheme === 'dark' ? '#333' : '#ccc' },
+        ]}
+      >
         <View style={styles.trackerInfo}>
           <IconSymbol name={item.icon as any} size={24} color={item.color} />
           <ThemedText style={styles.trackerName}>{item.name}</ThemedText>
         </View>
-        <TouchableOpacity 
-          style={[styles.copyButton, { backgroundColor: item.color }]} 
+        <TouchableOpacity
+          style={[styles.copyButton, { backgroundColor: item.color }]}
           onPress={() => copyToClipboard(url)}
         >
           <ThemedText style={styles.copyButtonText}>{buttonLabel}</ThemedText>
@@ -76,9 +92,18 @@ export default function ShortcutsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <ThemedText type="title">Shortcuts / NFC Setup</ThemedText>
-            <View style={[styles.helpBox, { backgroundColor: colorScheme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}>
+            <View
+              style={[
+                styles.helpBox,
+                {
+                  backgroundColor:
+                    colorScheme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                },
+              ]}
+            >
               <ThemedText style={styles.helpText}>
-                Use an app like 'NFC Tools' to write these links to a tag, or paste them into a Widget.
+                Use an app like &apos;NFC Tools&apos; to write these links to a tag, or paste them
+                into a Widget.
               </ThemedText>
             </View>
           </View>

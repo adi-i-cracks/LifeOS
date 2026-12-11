@@ -3,15 +3,17 @@ import { StyleSheet, View, ScrollView, TouchableOpacity, Alert } from 'react-nat
 import { TextInput, Button, Text, useTheme, Surface } from 'react-native-paper';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDatabase } from '@/context/DatabaseContext';
-import { addTracker, updateTracker, checkTrackerExists, TrackerType, getTrackerById } from '@/services/database';
+import {
+  addTracker,
+  updateTracker,
+  checkTrackerExists,
+  TrackerType,
+  getTrackerById,
+} from '@/services/database';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
-const COLORS = [
-  '#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5', '#2196F3', 
-  '#03A9F4', '#00BCD4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39', 
-  '#FFEB3B', '#FFC107', '#FF9800', '#FF5722'
-];
+import { POPULAR_ICONS, TRACKER_COLORS } from '@/constants/trackers';
 
 const TYPES: { label: string; value: TrackerType; icon: string }[] = [
   { label: 'Boolean', value: 'boolean', icon: 'check-circle' },
@@ -20,24 +22,17 @@ const TYPES: { label: string; value: TrackerType; icon: string }[] = [
   { label: 'Journal', value: 'text', icon: 'book-open-variant' },
 ];
 
-const POPULAR_ICONS = [
-  'fire', 'water', 'run', 'bed', 'book-open-variant', 'dumbbell', 'food-apple', 
-  'brain', 'calendar-check', 'clock-outline', 'wallet', 'briefcase', 'coffee', 
-  'meditation', 'music', 'phone', 'star', 'heart', 'emoticon-happy', 'emoticon-sad',
-  'bicycle', 'camera', 'cart', 'earth', 'flask', 'gamepad-variant', 'leaf', 
-  'lightbulb-on', 'pill', 'yoga'
-];
-
 export default function CreateTrackerScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams(); // Get tracker ID if in Edit mode
   const { db } = useDatabase();
   const theme = useTheme();
-  
+
   const [name, setName] = useState('');
   const [type, setType] = useState<TrackerType>('boolean');
-  const [color, setColor] = useState(COLORS[0]);
-  const [icon, setIcon] = useState(POPULAR_ICONS[0]);
+  const [color, setColor] = useState<string>(TRACKER_COLORS[0]);
+  const [icon, setIcon] = useState<string>(POPULAR_ICONS[0]);
+  const [goal, setGoal] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
 
   useEffect(() => {
@@ -50,6 +45,7 @@ export default function CreateTrackerScreen() {
           setType(tracker.type);
           setColor(tracker.color);
           setIcon(tracker.icon);
+          setGoal(tracker.goal > 0 ? String(tracker.goal) : '');
         }
       };
       loadTracker();
@@ -57,20 +53,36 @@ export default function CreateTrackerScreen() {
   }, [id, db]);
 
   const handleSave = async () => {
-    if (!db || !name) return;
+    const cleanName = name.trim();
+    if (!db || !cleanName) return;
 
     // Duplication Check
-    const exists = await checkTrackerExists(db, name, isEditMode ? parseInt(id as string) : undefined);
+    const exists = await checkTrackerExists(
+      db,
+      cleanName,
+      isEditMode ? parseInt(id as string) : undefined,
+    );
     if (exists) {
-      Alert.alert('Duplicate Name', `A tracker named "${name}" already exists. Please choose a unique name.`);
+      Alert.alert(
+        'Duplicate Name',
+        `A tracker named "${cleanName}" already exists. Please choose a unique name.`,
+      );
       return;
     }
 
+    const parsedGoal = goal.trim() ? Math.max(0, parseFloat(goal) || 0) : 0;
+
     try {
       if (isEditMode) {
-        await updateTracker(db, parseInt(id as string), { name, type, color, icon });
+        await updateTracker(db, parseInt(id as string), {
+          name: cleanName,
+          type,
+          color,
+          icon,
+          goal: parsedGoal,
+        });
       } else {
-        await addTracker(db, { name, type, color, icon });
+        await addTracker(db, { name: cleanName, type, color, icon, goal: parsedGoal });
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
@@ -108,28 +120,51 @@ export default function CreateTrackerScreen() {
               style={[
                 styles.typeCard,
                 type === t.value && { borderColor: color, backgroundColor: color + '15' },
-                isEditMode && { opacity: 0.5 }
+                isEditMode && { opacity: 0.5 },
               ]}
               onPress={() => {
                 triggerHaptic();
                 setType(t.value);
               }}
             >
-              <MaterialCommunityIcons 
-                name={t.icon as any} 
-                size={24} 
-                color={type === t.value ? color : theme.colors.onSurfaceVariant} 
+              <MaterialCommunityIcons
+                name={t.icon as any}
+                size={24}
+                color={type === t.value ? color : theme.colors.onSurfaceVariant}
               />
-              <Text style={[styles.typeLabel, type === t.value && { color: color, fontWeight: 'bold' }]}>
+              <Text
+                style={[
+                  styles.typeLabel,
+                  type === t.value && { color: color, fontWeight: 'bold' },
+                ]}
+              >
                 {t.label}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
+        {(type === 'counter' || type === 'scalar') && (
+          <TextInput
+            label={
+              type === 'counter'
+                ? 'Daily Goal (optional, e.g. 8)'
+                : 'Target Rating (optional, 1-10)'
+            }
+            value={goal}
+            onChangeText={setGoal}
+            keyboardType="numeric"
+            mode="outlined"
+            style={styles.input}
+            placeholder={type === 'counter' ? 'e.g. 8' : 'e.g. 7'}
+            outlineColor={color}
+            activeOutlineColor={color}
+          />
+        )}
+
         <Text style={styles.label}>Color</Text>
         <View style={styles.colorGrid}>
-          {COLORS.map((c) => (
+          {TRACKER_COLORS.map((c) => (
             <TouchableOpacity
               key={c}
               style={[
@@ -152,25 +187,25 @@ export default function CreateTrackerScreen() {
               key={i}
               style={[
                 styles.iconBox,
-                icon === i && { backgroundColor: color, borderColor: color }
+                icon === i && { backgroundColor: color, borderColor: color },
               ]}
               onPress={() => {
                 triggerHaptic();
                 setIcon(i);
               }}
             >
-              <MaterialCommunityIcons 
-                name={i as any} 
-                size={24} 
-                color={icon === i ? '#fff' : theme.colors.onSurfaceVariant} 
+              <MaterialCommunityIcons
+                name={i as any}
+                size={24}
+                color={icon === i ? '#fff' : theme.colors.onSurfaceVariant}
               />
             </TouchableOpacity>
           ))}
         </View>
 
-        <Button 
-          mode="contained" 
-          onPress={handleSave} 
+        <Button
+          mode="contained"
+          onPress={handleSave}
           style={[styles.saveButton, isFormValid && { backgroundColor: color }]}
           contentStyle={{ height: 50 }}
           disabled={!isFormValid}
@@ -189,12 +224,57 @@ const styles = StyleSheet.create({
   input: { marginBottom: 20 },
   label: { fontSize: 14, fontWeight: 'bold', marginBottom: 12, opacity: 0.7 },
   typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
-  typeCard: { flex: 1, minWidth: '45%', flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(0,0,0,0.03)' },
+  typeCard: {
+    flex: 1,
+    minWidth: '45%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
   typeLabel: { marginLeft: 12, fontSize: 14 },
-  colorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24, justifyContent: 'center' },
-  colorCircle: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: 'transparent' },
-  selectedCircle: { borderColor: '#fff', transform: [{ scale: 1.1 }], elevation: 4, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 2 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 32, justifyContent: 'center' },
-  iconBox: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,0,0,0.05)', backgroundColor: 'rgba(0,0,0,0.03)' },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 24,
+    justifyContent: 'center',
+  },
+  colorCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: 'transparent',
+  },
+  selectedCircle: {
+    borderColor: '#fff',
+    transform: [{ scale: 1.1 }],
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+  },
+  iconGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 32,
+    justifyContent: 'center',
+  },
+  iconBox: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
   saveButton: { marginTop: 10, borderRadius: 12 },
 });
