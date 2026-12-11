@@ -1,0 +1,5 @@
+{
+  "name": "LifeOS",
+  "description": "Offline-first, privacy-centric quantified self application for tracking habits, metrics, journals, and discovering daily correlations.",
+  "requestFramePermissions": []
+}
