@@ -63,7 +63,9 @@ export function calculateCorrelations(): Insight[] {
     dates.forEach((dateStr) => {
       const dateA = dateStr;
       const dateB =
-        lag === 0 ? dateStr : format(addDays(safeParseTimestamp(dateStr), 1), 'yyyy-MM-dd');
+        lag === 0
+          ? dateStr
+          : format(addDays(safeParseTimestamp(dateStr), 1), 'yyyy-MM-dd');
 
       if (dataMatrix.has(dateA) && dataMatrix.has(dateB)) {
         const rawA = dataMatrix.get(dateA)!.get(tA.id);

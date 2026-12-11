@@ -34,7 +34,9 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
   const plotH = height - padTop - padBottom;
 
   const getX = (index: number) =>
-    data.length === 1 ? padLeft + plotW / 2 : padLeft + (index / (data.length - 1)) * plotW;
+    data.length === 1
+      ? padLeft + plotW / 2
+      : padLeft + (index / (data.length - 1)) * plotW;
 
   const getY = (val: number) => {
     const clamped = Math.max(0, Math.min(val, maxValue));
@@ -57,8 +59,9 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
       : '';
 
   const sections = 4;
-  const yTicks = Array.from({ length: sections + 1 }, (_, idx) =>
-    Math.round((maxValue / sections) * idx * 10) / 10,
+  const yTicks = Array.from(
+    { length: sections + 1 },
+    (_, idx) => Math.round((maxValue / sections) * idx * 10) / 10,
   );
 
   const activePoint = hoveredIdx !== null ? points[hoveredIdx] : null;
@@ -172,23 +175,10 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
               width - padRight - 40,
             )}, ${Math.max(activePoint.y - 14, 24)})`}
           >
-            <text
-              x={0}
-              y={-18}
-              textAnchor="middle"
-              fill="#CCCCCC"
-              fontSize={11}
-            >
+            <text x={0} y={-18} textAnchor="middle" fill="#CCCCCC" fontSize={11}>
               {activePoint.date}
             </text>
-            <rect
-              x={-26}
-              y={-12}
-              width={52}
-              height={22}
-              rx={10}
-              fill="#FFFFFF"
-            />
+            <rect x={-26} y={-12} width={52} height={22} rx={10} fill="#FFFFFF" />
             <text
               x={0}
               y={3}

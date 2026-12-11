@@ -29,12 +29,15 @@ export function saveReminderTime(time: string): void {
   localStorage.setItem(REMINDER_TIME_KEY, time);
 }
 
-export function getNotificationPermissionStatus(): NotificationPermission | 'unsupported' {
+export function getNotificationPermissionStatus():
+  NotificationPermission | 'unsupported' {
   if (typeof Notification === 'undefined') return 'unsupported';
   return Notification.permission;
 }
 
-export async function requestReminderPermission(): Promise<NotificationPermission | 'unsupported'> {
+export async function requestReminderPermission(): Promise<
+  NotificationPermission | 'unsupported'
+> {
   if (typeof Notification === 'undefined') return 'unsupported';
   try {
     if (Notification.permission === 'default') {

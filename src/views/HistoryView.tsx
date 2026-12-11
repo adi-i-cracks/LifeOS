@@ -76,9 +76,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       <div className="mt-24 flex flex-col items-center px-8 text-center">
         <HistoryIcon size={72} color="#333333" />
         <h3 className="mt-4 text-xl font-bold text-[#555]">No history yet</h3>
-        <p className="mt-1 text-sm text-[#666]">
-          Your tracked habits will appear here.
-        </p>
+        <p className="mt-1 text-sm text-[#666]">Your tracked habits will appear here.</p>
       </div>
     );
   }
@@ -116,9 +114,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     <div className="truncate text-base font-bold text-white">
                       {item.tracker_name}
                     </div>
-                    <div className="mt-0.5 text-sm text-[#BBB]">
-                      {formatValue(item)}
-                    </div>
+                    <div className="mt-0.5 text-sm text-[#BBB]">{formatValue(item)}</div>
                   </div>
 
                   <div className="ml-3 flex flex-col items-end">

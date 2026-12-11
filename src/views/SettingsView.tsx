@@ -53,9 +53,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     getNotificationPermissionStatus(),
   );
 
-  const [pendingImportJson, setPendingImportJson] = useState<string | null>(
-    null,
-  );
+  const [pendingImportJson, setPendingImportJson] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [troubleshootOpen, setTroubleshootOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -73,11 +71,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
     setReminderEnabled(next);
     saveReminderEnabled(next);
-    onToast(
-      next
-        ? `Daily reminder set for ${reminderTime}`
-        : 'Daily reminder disabled',
-    );
+    onToast(next ? `Daily reminder set for ${reminderTime}` : 'Daily reminder disabled');
   };
 
   const handleTimeChange = (newTime: string) => {
@@ -120,9 +114,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const handleFileSelected = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -170,12 +162,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center gap-3.5 pr-3">
                 <Bell size={20} color="#BBB" />
                 <div>
-                  <div className="text-sm font-semibold text-white">
-                    Daily Reminder
-                  </div>
-                  <div className="text-xs text-[#888]">
-                    {permissionLabel}
-                  </div>
+                  <div className="text-sm font-semibold text-white">Daily Reminder</div>
+                  <div className="text-xs text-[#888]">{permissionLabel}</div>
                 </div>
               </div>
               <button
@@ -262,9 +250,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center gap-3.5">
                 <Download size={20} color="#BBB" />
                 <div>
-                  <div className="text-sm font-semibold text-white">
-                    Export Data
-                  </div>
+                  <div className="text-sm font-semibold text-white">Export Data</div>
                   <div className="text-xs text-[#888]">
                     Backup your trackers and logs to a JSON file
                   </div>
@@ -283,9 +269,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center gap-3.5">
                 <Upload size={20} color="#BBB" />
                 <div>
-                  <div className="text-sm font-semibold text-white">
-                    Import Data
-                  </div>
+                  <div className="text-sm font-semibold text-white">Import Data</div>
                   <div className="text-xs text-[#888]">
                     Restore your data from a backup file
                   </div>
@@ -327,9 +311,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* APP */}
       <div className="mt-6">
-        <div className="mb-2 ml-1 text-xs font-bold tracking-wider text-[#888]">
-          APP
-        </div>
+        <div className="mb-2 ml-1 text-xs font-bold tracking-wider text-[#888]">APP</div>
         <div className="overflow-hidden rounded-2xl bg-[#1E1E1E]">
           <button
             type="button"
@@ -382,14 +364,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               const res = importBackupJson(pendingImportJson);
               setPendingImportJson(null);
               onDataChanged();
-              onToast(
-                `Restored ${res.trackerCount} trackers and ${res.logCount} logs`,
-              );
+              onToast(`Restored ${res.trackerCount} trackers and ${res.logCount} logs`);
             } catch (err) {
               setPendingImportJson(null);
-              onToast(
-                err instanceof Error ? err.message : 'Failed to restore backup',
-              );
+              onToast(err instanceof Error ? err.message : 'Failed to restore backup');
             }
           }
         }}
@@ -435,9 +413,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">
-                Shortcuts / Quick Log
-              </h2>
+              <h2 className="text-lg font-bold text-white">Shortcuts / Quick Log</h2>
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
@@ -449,8 +425,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="mb-5 rounded-xl border border-[#2c2c2c] bg-white/[0.04] p-3 text-xs leading-relaxed text-[#CCC]">
-              Copy a quick-log URL to bookmark, pin, or write to an NFC tag.
-              Opening the URL logs the tracker automatically (for booleans, use{' '}
+              Copy a quick-log URL to bookmark, pin, or write to an NFC tag. Opening the
+              URL logs the tracker automatically (for booleans, use{' '}
               <span className="font-mono text-white">value=0</span> to clear).
             </div>
 
@@ -462,11 +438,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="divide-y divide-[#2c2c2c]">
                 {trackers.map((t) => {
                   const defaultValue =
-                    t.type === 'scalar'
-                      ? '5'
-                      : t.type === 'text'
-                        ? 'Quick note'
-                        : '1';
+                    t.type === 'scalar' ? '5' : t.type === 'text' ? 'Quick note' : '1';
                   const buttonLabel =
                     t.type === 'scalar'
                       ? 'Copy (5/10)'
@@ -483,11 +455,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className="flex items-center justify-between gap-3 py-3.5"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <TrackerIcon
-                          name={t.icon}
-                          size={22}
-                          color={t.color}
-                        />
+                        <TrackerIcon name={t.icon} size={22} color={t.color} />
                         <span className="truncate text-sm font-semibold text-white">
                           {t.name}
                         </span>

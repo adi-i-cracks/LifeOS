@@ -10,11 +10,7 @@ import {
   startOfMonth,
 } from 'date-fns';
 import { CalendarCheck, PieChart } from 'lucide-react';
-import {
-  getLogsSinceDays,
-  getTrackers,
-  safeParseTimestamp,
-} from '@/services/database';
+import { getLogsSinceDays, getTrackers, safeParseTimestamp } from '@/services/database';
 import { TrackerIcon } from '@/utils/icons';
 import { AreaLineChart } from '@/components/AreaLineChart';
 
@@ -52,9 +48,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const stats = useMemo(() => {
     if (!selectedTracker) return null;
 
-    const currentTrackerLogs = allLogs.filter(
-      (l) => l.tracker_id === selectedTracker.id,
-    );
+    const currentTrackerLogs = allLogs.filter((l) => l.tracker_id === selectedTracker.id);
     const logMap = new Map<string, number>();
 
     currentTrackerLogs.forEach((l) => {
@@ -123,9 +117,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
     });
 
     const daysPassed = daysUntilToday.length;
-    const completedDaysCount = heatmapData.filter(
-      (d) => d.status === 'completed',
-    ).length;
+    const completedDaysCount = heatmapData.filter((d) => d.status === 'completed').length;
 
     let headerLabel = 'MONTHLY AVERAGE';
     let headerValue = '0';
@@ -150,9 +142,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
         .map((d) => logMap.get(d.dateKey) || 0);
       headerValue =
         activeValues.length > 0
-          ? (
-              activeValues.reduce((a, b) => a + b, 0) / activeValues.length
-            ).toFixed(1)
+          ? (activeValues.reduce((a, b) => a + b, 0) / activeValues.length).toFixed(1)
           : '0';
       subtitle = `avg words / entry · ${completedDaysCount} ${
         completedDaysCount === 1 ? 'entry' : 'entries'
@@ -163,14 +153,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
         .map((d) => logMap.get(d.dateKey) || 0);
       headerValue =
         activeValues.length > 0
-          ? (
-              activeValues.reduce((a, b) => a + b, 0) / activeValues.length
-            ).toFixed(1)
+          ? (activeValues.reduce((a, b) => a + b, 0) / activeValues.length).toFixed(1)
           : '0';
     }
 
-    const maxVal =
-      chartData.length > 0 ? Math.max(...chartData.map((d) => d.value)) : 0;
+    const maxVal = chartData.length > 0 ? Math.max(...chartData.map((d) => d.value)) : 0;
     const chartMaxValue = maxVal < 5 ? 5 : maxVal + 1;
 
     const dayOfWeekCounts: Record<number, number> = {};
@@ -180,9 +167,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
         const dow = getDay(d.day);
         dayOfWeekCounts[dow] =
           (dayOfWeekCounts[dow] || 0) +
-          (selectedTracker.type === 'counter'
-            ? logMap.get(d.dateKey) || 1
-            : 1);
+          (selectedTracker.type === 'counter' ? logMap.get(d.dateKey) || 1 : 1);
       });
 
     const days = [
@@ -194,9 +179,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       'Friday',
       'Saturday',
     ];
-    const sortedDays = Object.entries(dayOfWeekCounts).sort(
-      (a, b) => b[1] - a[1],
-    );
+    const sortedDays = Object.entries(dayOfWeekCounts).sort((a, b) => b[1] - a[1]);
     const peakDay =
       sortedDays.length > 0 ? days[parseInt(sortedDays[0][0], 10)] : 'No data yet';
 
@@ -381,9 +364,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <CalendarCheck size={22} />
               </div>
               <div>
-                <div className="text-sm font-bold text-[#E0E0E0]">
-                  Peak Performance
-                </div>
+                <div className="text-sm font-bold text-[#E0E0E0]">Peak Performance</div>
                 <div className="text-xs text-[#888]">
                   {stats.peakDay === 'No data yet'
                     ? stats.peakDay
@@ -396,9 +377,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
             <div className="flex items-center justify-between p-4 pl-5">
               <div className="pr-3">
-                <div className="text-sm font-bold text-[#E0E0E0]">
-                  Deep Correlations
-                </div>
+                <div className="text-sm font-bold text-[#E0E0E0]">Deep Correlations</div>
                 <div className="text-xs text-[#888]">
                   {heatmapInsight || 'Discover how your habits affect each other.'}
                 </div>
@@ -417,9 +396,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       ) : (
         <div className="mt-24 flex flex-col items-center px-8 text-center">
           <PieChart size={72} color="#444444" />
-          <h3 className="mt-5 text-xl font-bold text-[#666]">
-            Analyze your Life
-          </h3>
+          <h3 className="mt-5 text-xl font-bold text-[#666]">Analyze your Life</h3>
         </div>
       )}
     </div>

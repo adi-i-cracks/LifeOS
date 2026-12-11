@@ -50,8 +50,7 @@ export const TrackerCard: React.FC<TrackerCardProps> = ({
       ? logs.reduce((sum, l) => sum + (parseFloat(l.value) || 1), 0)
       : logs.length;
 
-  const journalPreview =
-    tracker.type === 'text' && logs.length > 0 ? logs[0].value : '';
+  const journalPreview = tracker.type === 'text' && logs.length > 0 ? logs[0].value : '';
 
   const ActionMenu = ({ inverted = false }: { inverted?: boolean }) => (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -69,10 +68,7 @@ export const TrackerCard: React.FC<TrackerCardProps> = ({
       </button>
       {menuOpen && (
         <>
-          <div
-            className="fixed inset-0 z-20"
-            onClick={() => setMenuOpen(false)}
-          />
+          <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
           <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-xl border border-[#333] bg-[#252525] py-1 shadow-xl">
             <button
               type="button"

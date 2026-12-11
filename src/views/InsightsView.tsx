@@ -34,10 +34,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ dataVersion }) => {
 
       {/* SoulOrb State */}
       <div className="mb-8 flex flex-col items-center">
-        <SoulOrb
-          moodColor={orbState.moodColor}
-          pulseSpeed={orbState.pulseSpeed}
-        />
+        <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
         <div
           className="-mt-3 text-sm font-bold uppercase tracking-wider"
           style={{ color: orbState.moodColor }}
@@ -50,9 +47,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ dataVersion }) => {
       <div className="mb-8 rounded-3xl bg-[#1E1E1E] p-5 shadow-lg">
         <div className="mb-3 flex items-center gap-2.5">
           <Brain size={22} color="#BB86FC" />
-          <h2 className="text-base font-bold text-white">
-            LifeOS Intelligence
-          </h2>
+          <h2 className="text-base font-bold text-white">LifeOS Intelligence</h2>
         </div>
         <p className="text-sm leading-relaxed text-[#CCC]">{summary}</p>
       </div>
@@ -69,8 +64,8 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ dataVersion }) => {
         <div className="mt-10 flex flex-col items-center px-6 text-center">
           <Link2 size={56} color="#333333" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#666]">
-            Keep logging to unlock deep patterns. We look for correlations
-            between different areas of your life.
+            Keep logging to unlock deep patterns. We look for correlations between
+            different areas of your life.
           </p>
         </div>
       )}
@@ -144,9 +139,7 @@ const PatternCard: React.FC<{ insight: Insight }> = ({ insight }) => {
         )}
       </div>
 
-      <p className="text-sm leading-relaxed text-[#999]">
-        {insight.description}
-      </p>
+      <p className="text-sm leading-relaxed text-[#999]">{insight.description}</p>
     </div>
   );
 };

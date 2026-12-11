@@ -1,19 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import {
-  BarChart3,
-  Brain,
-  History,
-  LayoutDashboard,
-  Plus,
-  Settings,
-} from 'lucide-react';
+import { BarChart3, Brain, History, LayoutDashboard, Plus, Settings } from 'lucide-react';
 import type { TabId, Tracker } from '@/types/lifeos';
-import {
-  addLog,
-  deleteBooleanLogsForDate,
-  getTrackers,
-} from '@/services/database';
+import { addLog, deleteBooleanLogsForDate, getTrackers } from '@/services/database';
 import { checkAndFireScheduledReminder } from '@/services/reminders';
 import { TrackersView } from '@/views/TrackersView';
 import { HistoryView } from '@/views/HistoryView';
@@ -70,9 +59,7 @@ export default function App() {
     const trackerParam = params.get('tracker');
     const trackerIdParam = params.get('tracker_id');
     const isLogAction =
-      params.get('log') === '1' ||
-      Boolean(trackerParam) ||
-      Boolean(trackerIdParam);
+      params.get('log') === '1' || Boolean(trackerParam) || Boolean(trackerIdParam);
 
     if (!isLogAction) return;
 
@@ -81,8 +68,7 @@ export default function App() {
     const matched = trackerIdParam
       ? trackers.find((t) => String(t.id) === trackerIdParam)
       : trackers.find(
-          (t) =>
-            t.name.toLowerCase() === (trackerParam || '').trim().toLowerCase(),
+          (t) => t.name.toLowerCase() === (trackerParam || '').trim().toLowerCase(),
         );
 
     if (!matched) {
@@ -122,13 +108,7 @@ export default function App() {
           matched.type === 'scalar'
             ? Math.min(10, Math.max(1, Math.round(parsedNum)))
             : parsedNum;
-        addLog(
-          matched.id,
-          String(finalNum),
-          now,
-          matched.type,
-          'Logged via Shortcut',
-        );
+        addLog(matched.id, String(finalNum), now, matched.type, 'Logged via Shortcut');
         triggerDataRefresh();
         showToast(`Successfully logged ${matched.name}`);
       }
@@ -147,8 +127,7 @@ export default function App() {
     setFormOpen(true);
   };
 
-  const currentTabTitle =
-    TABS.find((t) => t.id === activeTab)?.title ?? 'LifeOS';
+  const currentTabTitle = TABS.find((t) => t.id === activeTab)?.title ?? 'LifeOS';
 
   return (
     <div className="min-h-screen bg-[#121212] text-white">
@@ -209,10 +188,7 @@ export default function App() {
             />
           )}
           {activeTab === 'history' && (
-            <HistoryView
-              dataVersion={dataVersion}
-              onDataChanged={triggerDataRefresh}
-            />
+            <HistoryView dataVersion={dataVersion} onDataChanged={triggerDataRefresh} />
           )}
           {activeTab === 'stats' && (
             <StatsView
@@ -220,9 +196,7 @@ export default function App() {
               onNavigateInsights={() => setActiveTab('insights')}
             />
           )}
-          {activeTab === 'insights' && (
-            <InsightsView dataVersion={dataVersion} />
-          )}
+          {activeTab === 'insights' && <InsightsView dataVersion={dataVersion} />}
           {activeTab === 'settings' && (
             <SettingsView
               dataVersion={dataVersion}

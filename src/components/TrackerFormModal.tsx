@@ -58,7 +58,9 @@ export const TrackerFormModal: React.FC<TrackerFormModalProps> = ({
     if (!isFormValid) return;
 
     if (checkTrackerExists(name, editingTracker?.id)) {
-      setError(`A tracker named "${name.trim()}" already exists. Please choose a unique name.`);
+      setError(
+        `A tracker named "${name.trim()}" already exists. Please choose a unique name.`,
+      );
       return;
     }
 
@@ -163,7 +165,9 @@ export const TrackerFormModal: React.FC<TrackerFormModalProps> = ({
                     aria-label={`Select color ${c}`}
                     onClick={() => setColor(c)}
                     className={`h-9 w-9 rounded-full border-3 transition-transform ${
-                      selected ? 'scale-110 border-white shadow-lg' : 'border-transparent hover:scale-105'
+                      selected
+                        ? 'scale-110 border-white shadow-lg'
+                        : 'border-transparent hover:scale-105'
                     }`}
                     style={{ backgroundColor: c }}
                   />

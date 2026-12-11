@@ -83,7 +83,9 @@ export function getLogDateKey(ts: string): string {
 
 export function getTrackers(includeArchived = false): Tracker[] {
   const trackers = readTrackers();
-  const filtered = includeArchived ? trackers : trackers.filter((t) => (t.archived ?? 0) === 0);
+  const filtered = includeArchived
+    ? trackers
+    : trackers.filter((t) => (t.archived ?? 0) === 0);
   return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -94,7 +96,9 @@ export function getTrackerById(id: number): Tracker | null {
 export function checkTrackerExists(name: string, excludeId?: number): boolean {
   const normalized = name.trim().toLowerCase();
   return readTrackers().some(
-    (t) => t.name.trim().toLowerCase() === normalized && (excludeId === undefined || t.id !== excludeId),
+    (t) =>
+      t.name.trim().toLowerCase() === normalized &&
+      (excludeId === undefined || t.id !== excludeId),
   );
 }
 
@@ -117,7 +121,11 @@ export function updateTracker(id: number, patch: Partial<Tracker>): Tracker | nu
   let updated: Tracker | null = null;
   const next = trackers.map((t) => {
     if (t.id !== id) return t;
-    updated = { ...t, ...patch, name: patch.name !== undefined ? patch.name.trim() : t.name };
+    updated = {
+      ...t,
+      ...patch,
+      name: patch.name !== undefined ? patch.name.trim() : t.name,
+    };
     return updated;
   });
   writeTrackers(next);
@@ -206,7 +214,11 @@ export function deleteLog(id: number): void {
 export function deleteLastLog(trackerId: number, dateKey?: string): void {
   const logs = readLogs();
   const matching = logs
-    .filter((l) => l.tracker_id === trackerId && (!dateKey || getLogDateKey(l.timestamp) === dateKey))
+    .filter(
+      (l) =>
+        l.tracker_id === trackerId &&
+        (!dateKey || getLogDateKey(l.timestamp) === dateKey),
+    )
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   if (matching.length === 0) return;
   const targetId = matching[0].id;
@@ -256,7 +268,10 @@ export function exportBackupJson(): string {
   );
 }
 
-export function validateBackupJson(jsonText: string): { trackers: Tracker[]; logs: Log[] } {
+export function validateBackupJson(jsonText: string): {
+  trackers: Tracker[];
+  logs: Log[];
+} {
   const parsed = JSON.parse(jsonText);
   if (!parsed || !Array.isArray(parsed.trackers) || !Array.isArray(parsed.logs)) {
     throw new Error('Invalid backup file format. Expected { trackers, logs }.');
@@ -313,8 +328,12 @@ export function validateBackupJson(jsonText: string): { trackers: Tracker[]; log
   return { trackers: normalizedTrackers, logs: normalizedLogs };
 }
 
-export function importBackupJson(jsonText: string): { trackerCount: number; logCount: number } {
-  const { trackers: normalizedTrackers, logs: normalizedLogs } = validateBackupJson(jsonText);
+export function importBackupJson(jsonText: string): {
+  trackerCount: number;
+  logCount: number;
+} {
+  const { trackers: normalizedTrackers, logs: normalizedLogs } =
+    validateBackupJson(jsonText);
 
   writeTrackers(normalizedTrackers);
   writeLogs(normalizedLogs);
