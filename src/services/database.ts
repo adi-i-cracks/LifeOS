@@ -77,6 +77,11 @@ export function safeParseTimestamp(ts: string): Date {
   return parseISO(normalized);
 }
 
+function getTimestampMs(ts: string): number {
+  const ms = safeParseTimestamp(ts).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
 export function getLogDateKey(ts: string): string {
   return format(safeParseTimestamp(ts), 'yyyy-MM-dd');
 }
@@ -87,6 +92,12 @@ export function getTrackers(includeArchived = false): Tracker[] {
     ? trackers
     : trackers.filter((t) => (t.archived ?? 0) === 0);
   return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getArchivedTrackers(): Tracker[] {
+  return readTrackers()
+    .filter((t) => (t.archived ?? 0) === 1)
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getTrackerById(id: number): Tracker | null {
@@ -102,18 +113,57 @@ export function checkTrackerExists(name: string, excludeId?: number): boolean {
   );
 }
 
-export function addTracker(tracker: Omit<Tracker, 'id' | 'archived' | 'goal'>): Tracker {
+export function addTracker(
+  tracker: Omit<Tracker, 'id' | 'archived' | 'goal'> & { goal?: number },
+): Tracker {
   const trackers = readTrackers();
   const maxId = trackers.reduce((max, t) => Math.max(max, t.id), 0);
+  const normalizedGoal =
+    tracker.goal !== undefined && Number.isFinite(Number(tracker.goal))
+      ? Math.max(0, Number(tracker.goal))
+      : 0;
   const newTracker: Tracker = {
     ...tracker,
     name: tracker.name.trim(),
     id: getNextId('tracker', maxId),
-    goal: 0,
+    goal: normalizedGoal,
     archived: 0,
   };
   writeTrackers([...trackers, newTracker]);
   return newTracker;
+}
+
+export function createStarterTrackers(
+  templates: Array<Omit<Tracker, 'id' | 'archived'>>,
+): Tracker[] {
+  const trackers = readTrackers();
+  const existingNames = new Set(trackers.map((t) => t.name.trim().toLowerCase()));
+  const created: Tracker[] = [];
+  let maxId = trackers.reduce((max, t) => Math.max(max, t.id), 0);
+
+  for (const template of templates) {
+    const cleanName = template.name.trim();
+    if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
+    existingNames.add(cleanName.toLowerCase());
+    const nextId = getNextId('tracker', maxId);
+    maxId = Math.max(maxId, nextId);
+    const createdTracker: Tracker = {
+      ...template,
+      name: cleanName,
+      id: nextId,
+      goal:
+        template.goal !== undefined && Number.isFinite(Number(template.goal))
+          ? Math.max(0, Number(template.goal))
+          : 0,
+      archived: 0,
+    };
+    created.push(createdTracker);
+  }
+
+  if (created.length > 0) {
+    writeTrackers([...trackers, ...created]);
+  }
+  return created;
 }
 
 export function updateTracker(id: number, patch: Partial<Tracker>): Tracker | null {
@@ -125,11 +175,23 @@ export function updateTracker(id: number, patch: Partial<Tracker>): Tracker | nu
       ...t,
       ...patch,
       name: patch.name !== undefined ? patch.name.trim() : t.name,
+      goal:
+        patch.goal !== undefined && Number.isFinite(Number(patch.goal))
+          ? Math.max(0, Number(patch.goal))
+          : t.goal,
     };
     return updated;
   });
   writeTrackers(next);
   return updated;
+}
+
+export function archiveTracker(id: number): Tracker | null {
+  return updateTracker(id, { archived: 1 });
+}
+
+export function restoreTracker(id: number): Tracker | null {
+  return updateTracker(id, { archived: 0 });
 }
 
 export function deleteTracker(id: number): void {
@@ -189,10 +251,20 @@ export function addLog(
   return newLog;
 }
 
+export function getAllLogs(): Log[] {
+  return readLogs()
+    .filter((l) => !Number.isNaN(safeParseTimestamp(l.timestamp).getTime()))
+    .sort(
+      (a, b) => getTimestampMs(a.timestamp) - getTimestampMs(b.timestamp) || a.id - b.id,
+    );
+}
+
 export function getLogsByDate(dateKey: string): Log[] {
   return readLogs()
     .filter((l) => getLogDateKey(l.timestamp) === dateKey)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    .sort(
+      (a, b) => getTimestampMs(b.timestamp) - getTimestampMs(a.timestamp) || b.id - a.id,
+    );
 }
 
 export function getLogsSinceDays(days: number): Log[] {
@@ -204,7 +276,9 @@ export function getLogsSinceDays(days: number): Log[] {
       const day = startOfDay(d);
       return isAfter(day, cutoff) || isEqual(day, cutoff);
     })
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    .sort(
+      (a, b) => getTimestampMs(a.timestamp) - getTimestampMs(b.timestamp) || a.id - b.id,
+    );
 }
 
 export function deleteLog(id: number): void {
@@ -219,18 +293,24 @@ export function deleteLastLog(trackerId: number, dateKey?: string): void {
         l.tracker_id === trackerId &&
         (!dateKey || getLogDateKey(l.timestamp) === dateKey),
     )
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    .sort(
+      (a, b) => getTimestampMs(b.timestamp) - getTimestampMs(a.timestamp) || b.id - a.id,
+    );
   if (matching.length === 0) return;
   const targetId = matching[0].id;
   writeLogs(logs.filter((l) => l.id !== targetId));
 }
 
-export function deleteBooleanLogsForDate(trackerId: number, dateKey: string): void {
+export function deleteLogsForDate(trackerId: number, dateKey: string): void {
   writeLogs(
     readLogs().filter(
       (l) => !(l.tracker_id === trackerId && getLogDateKey(l.timestamp) === dateKey),
     ),
   );
+}
+
+export function deleteBooleanLogsForDate(trackerId: number, dateKey: string): void {
+  deleteLogsForDate(trackerId, dateKey);
 }
 
 export function getAllLogsWithTrackerInfo(): LogWithTrackerInfo[] {
@@ -250,7 +330,9 @@ export function getAllLogsWithTrackerInfo(): LogWithTrackerInfo[] {
       };
     })
     .filter((item): item is LogWithTrackerInfo => item !== null)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    .sort(
+      (a, b) => getTimestampMs(b.timestamp) - getTimestampMs(a.timestamp) || b.id - a.id,
+    );
 }
 
 export function exportBackupJson(): string {
@@ -277,17 +359,30 @@ export function validateBackupJson(jsonText: string): {
     throw new Error('Invalid backup file format. Expected { trackers, logs }.');
   }
 
+  const seenTrackerIds = new Set<number>();
+  const seenTrackerNames = new Set<string>();
   const normalizedTrackers: Tracker[] = parsed.trackers.map((t: any, idx: number) => {
     const id = Number(t?.id);
     const name = typeof t?.name === 'string' ? t.name.trim() : '';
     const type = t?.type as TrackerType;
 
-    if (!Number.isFinite(id) || id <= 0) {
+    if (!Number.isInteger(id) || id <= 0) {
       throw new Error(`Invalid tracker ID at index ${idx}.`);
     }
+    if (seenTrackerIds.has(id)) {
+      throw new Error(`Duplicate tracker ID ${id} in backup file.`);
+    }
+    seenTrackerIds.add(id);
+
     if (!name) {
       throw new Error(`Missing tracker name at index ${idx}.`);
     }
+    const lowerName = name.toLowerCase();
+    if (seenTrackerNames.has(lowerName)) {
+      throw new Error(`Duplicate tracker name "${name}" in backup file.`);
+    }
+    seenTrackerNames.add(lowerName);
+
     if (!VALID_TRACKER_TYPES.has(type)) {
       throw new Error(`Unsupported tracker type "${String(t?.type)}" for "${name}".`);
     }
@@ -298,20 +393,31 @@ export function validateBackupJson(jsonText: string): {
       type,
       icon: String(t.icon || 'star'),
       color: String(t.color || '#663399'),
-      goal: Number.isFinite(Number(t.goal)) ? Number(t.goal) : 0,
+      goal: Number.isFinite(Number(t.goal)) ? Math.max(0, Number(t.goal)) : 0,
       archived: Number.isFinite(Number(t.archived)) ? Number(t.archived) : 0,
     };
   });
 
+  const seenLogIds = new Set<number>();
   const normalizedLogs: Log[] = parsed.logs.map((l: any, idx: number) => {
     const id = Number(l?.id);
     const trackerId = Number(l?.tracker_id);
     const timestamp = typeof l?.timestamp === 'string' ? l.timestamp : '';
     const parsedDate = safeParseTimestamp(timestamp);
 
-    if (!Number.isFinite(id) || !Number.isFinite(trackerId)) {
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      !Number.isInteger(trackerId) ||
+      trackerId <= 0
+    ) {
       throw new Error(`Invalid log ID or tracker reference at index ${idx}.`);
     }
+    if (seenLogIds.has(id)) {
+      throw new Error(`Duplicate log ID ${id} in backup file.`);
+    }
+    seenLogIds.add(id);
+
     if (!timestamp || Number.isNaN(parsedDate.getTime())) {
       throw new Error(`Invalid log timestamp at index ${idx}.`);
     }

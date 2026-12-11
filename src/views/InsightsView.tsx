@@ -26,30 +26,42 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ dataVersion }) => {
   return (
     <div className="px-4 pb-24 md:pb-12">
       <div className="mb-6 mt-5">
-        <h1 className="text-3xl font-bold text-white">Insights</h1>
+        <h1 className="text-3xl font-bold text-white" style={{ textWrap: 'balance' }}>
+          Insights
+        </h1>
         <p className="mt-1 text-sm text-[#888]">
           Discover hidden connections in your daily data.
         </p>
       </div>
 
-      {/* SoulOrb State */}
-      <div className="mb-8 flex flex-col items-center">
-        <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
-        <div
-          className="-mt-3 text-sm font-bold uppercase tracking-wider"
-          style={{ color: orbState.moodColor }}
-        >
-          Current State: {orbState.label}
+      {/* Desktop 2-Column Hero Summary: SoulOrb + Weekly Story */}
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-stretch">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-[#2A2A2A] bg-[#1E1E1E] p-5 shadow-lg md:col-span-4">
+          <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
+          <div className="mt-1 text-xs font-medium text-[#888]">Current State</div>
+          <div
+            className="mt-0.5 text-base font-bold tracking-tight"
+            style={{ color: orbState.moodColor }}
+          >
+            {orbState.label}
+          </div>
         </div>
-      </div>
 
-      {/* Weekly Summary */}
-      <div className="mb-8 rounded-3xl bg-[#1E1E1E] p-5 shadow-lg">
-        <div className="mb-3 flex items-center gap-2.5">
-          <Brain size={22} color="#BB86FC" />
-          <h2 className="text-base font-bold text-white">LifeOS Intelligence</h2>
+        <div className="flex flex-col justify-between rounded-3xl border border-[#2A2A2A] bg-[#1E1E1E] p-6 shadow-lg md:col-span-8">
+          <div>
+            <div className="mb-3 flex items-center gap-2.5">
+              <div className="rounded-xl bg-[#663399]/20 p-2 text-[#BB86FC]">
+                <Brain size={20} />
+              </div>
+              <h2 className="text-base font-bold text-white">Weekly Pattern Summary</h2>
+            </div>
+            <p className="text-sm leading-relaxed text-[#CCC] md:text-base">{summary}</p>
+          </div>
+          <div className="mt-5 border-t border-[#2A2A2A] pt-3 text-xs text-[#777]">
+            Computed locally across your last 7–60 days of logs using same-day and
+            next-day Pearson correlations.
+          </div>
         </div>
-        <p className="text-sm leading-relaxed text-[#CCC]">{summary}</p>
       </div>
 
       <h2 className="mb-4 ml-1 text-xl font-bold text-white">Correlations</h2>
@@ -61,11 +73,11 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ dataVersion }) => {
           ))}
         </div>
       ) : (
-        <div className="mt-10 flex flex-col items-center px-6 text-center">
-          <Link2 size={56} color="#333333" />
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#666]">
-            Keep logging to unlock deep patterns. We look for correlations between
-            different areas of your life.
+        <div className="mt-10 flex flex-col items-center rounded-3xl border border-[#2A2A2A] bg-[#1A1A1A] px-6 py-10 text-center">
+          <Link2 size={48} color="#3A3A3A" />
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#777]">
+            Keep logging to unlock deep patterns. We need at least 5 overlapping days
+            between two trackers to surface correlations.
           </p>
         </div>
       )}
@@ -79,7 +91,7 @@ const PatternCard: React.FC<{ insight: Insight }> = ({ insight }) => {
   const strengthText = strength > 0.8 ? 'Strong' : 'Moderate';
 
   return (
-    <div className="rounded-3xl bg-[#1E1E1E] p-5 shadow-md">
+    <div className="rounded-3xl border border-[#2A2A2A] bg-[#1E1E1E] p-5 shadow-md">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center">
           <div
@@ -105,7 +117,7 @@ const PatternCard: React.FC<{ insight: Insight }> = ({ insight }) => {
           </div>
         </div>
 
-        <span className="text-xs font-semibold tabular-nums text-[#888]">
+        <span className="font-mono text-xs font-semibold text-[#888] tabular-nums">
           r = {insight.score.toFixed(2)}
         </span>
       </div>
@@ -139,7 +151,7 @@ const PatternCard: React.FC<{ insight: Insight }> = ({ insight }) => {
         )}
       </div>
 
-      <p className="text-sm leading-relaxed text-[#999]">{insight.description}</p>
+      <p className="text-sm leading-relaxed text-[#A0A0A0]">{insight.description}</p>
     </div>
   );
 };

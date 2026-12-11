@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { BarChart3, Brain, History, LayoutDashboard, Plus, Settings } from 'lucide-react';
 import type { TabId, Tracker } from '@/types/lifeos';
-import { addLog, deleteBooleanLogsForDate, getTrackers } from '@/services/database';
+import {
+  addLog,
+  archiveTracker,
+  deleteBooleanLogsForDate,
+  getTrackers,
+} from '@/services/database';
 import { checkAndFireScheduledReminder } from '@/services/reminders';
 import { TrackersView } from '@/views/TrackersView';
 import { HistoryView } from '@/views/HistoryView';
@@ -53,6 +58,21 @@ export default function App() {
     return () => clearInterval(interval);
   }, [showToast]);
 
+  // Sync state automatically when another tab updates localStorage (e.g. Quick-Log bookmark)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (
+        e.key === null ||
+        e.key === 'lifeos_trackers_v1' ||
+        e.key === 'lifeos_logs_v1'
+      ) {
+        triggerDataRefresh();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [triggerDataRefresh]);
+
   // Support quick-log URL parameters (?log=1&tracker=...&value=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -64,16 +84,22 @@ export default function App() {
     if (!isLogAction) return;
 
     const rawValue = params.get('value');
-    const trackers = getTrackers();
+    const allTrackers = getTrackers(true);
     const matched = trackerIdParam
-      ? trackers.find((t) => String(t.id) === trackerIdParam)
-      : trackers.find(
+      ? allTrackers.find((t) => String(t.id) === trackerIdParam)
+      : allTrackers.find(
           (t) => t.name.toLowerCase() === (trackerParam || '').trim().toLowerCase(),
         );
 
     if (!matched) {
       const label = trackerParam || trackerIdParam || 'unknown';
       showToast(`Quick log failed: tracker "${label}" not found`);
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+
+    if (matched.archived === 1) {
+      showToast(`"${matched.name}" is archived — restore it in Settings`);
       window.history.replaceState({}, '', window.location.pathname);
       return;
     }
@@ -127,11 +153,17 @@ export default function App() {
     setFormOpen(true);
   };
 
+  const handleArchiveFromModal = (tracker: Tracker) => {
+    archiveTracker(tracker.id);
+    triggerDataRefresh();
+    showToast(`Archived "${tracker.name}" — restore anytime in Settings`);
+  };
+
   const currentTabTitle = TABS.find((t) => t.id === activeTab)?.title ?? 'LifeOS';
 
   return (
     <div className="min-h-screen bg-[#121212] text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col bg-[#121212]">
+      <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col bg-[#121212]">
         {/* Top App Bar */}
         <header className="sticky top-0 z-20 flex h-[53px] items-center justify-between gap-8 border-b border-[#242424] bg-[#121212]/95 px-4 backdrop-blur-xs md:px-6">
           {/* Zone 1: Brand / Mobile Section Title */}
@@ -185,6 +217,7 @@ export default function App() {
               onDataChanged={triggerDataRefresh}
               onNewTracker={openNewTrackerModal}
               onEditTracker={openEditTrackerModal}
+              onToast={showToast}
             />
           )}
           {activeTab === 'history' && (
@@ -251,6 +284,7 @@ export default function App() {
           editingTracker={editingTracker}
           onClose={() => setFormOpen(false)}
           onSaved={triggerDataRefresh}
+          onArchive={handleArchiveFromModal}
         />
       </div>
     </div>

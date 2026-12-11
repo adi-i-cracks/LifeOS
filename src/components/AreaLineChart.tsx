@@ -11,6 +11,7 @@ interface AreaLineChartProps {
   color: string;
   maxValue: number;
   decimals?: number;
+  goalLine?: number;
 }
 
 export const AreaLineChart: React.FC<AreaLineChartProps> = ({
@@ -18,6 +19,7 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
   color,
   maxValue,
   decimals = 0,
+  goalLine,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
@@ -66,6 +68,8 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
 
   const activePoint = hoveredIdx !== null ? points[hoveredIdx] : null;
   const gradientId = `areaGrad-${color.replace('#', '')}`;
+  const showGoalLine = goalLine !== undefined && goalLine > 0 && goalLine <= maxValue;
+  const goalY = showGoalLine ? getY(goalLine) : null;
 
   return (
     <div className="w-full overflow-x-auto pb-2">
@@ -100,12 +104,38 @@ export const AreaLineChart: React.FC<AreaLineChartProps> = ({
                 textAnchor="end"
                 fill="#888888"
                 fontSize={11}
+                fontFamily="JetBrains Mono, monospace"
               >
                 {Number.isInteger(tick) ? tick : tick.toFixed(1)}
               </text>
             </g>
           );
         })}
+
+        {showGoalLine && goalY !== null && (
+          <g>
+            <line
+              x1={padLeft}
+              y1={goalY}
+              x2={width - padRight}
+              y2={goalY}
+              stroke="#BB86FC"
+              strokeOpacity={0.7}
+              strokeWidth={1.25}
+              strokeDasharray="4 4"
+            />
+            <text
+              x={width - padRight}
+              y={goalY - 5}
+              textAnchor="end"
+              fill="#BB86FC"
+              fontSize={10}
+              fontFamily="JetBrains Mono, monospace"
+            >
+              Goal {goalLine}
+            </text>
+          </g>
+        )}
 
         {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
         {linePath && (

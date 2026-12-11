@@ -1,5 +1,5 @@
-import { addDays, format } from 'date-fns';
-import type { Insight, OrbState } from '@/types/lifeos';
+import { addDays, differenceInCalendarDays, format, parseISO, subDays } from 'date-fns';
+import type { Insight, Log, OrbState, Tracker } from '@/types/lifeos';
 import { getLogsSinceDays, getTrackers, safeParseTimestamp } from '@/services/database';
 
 export function calculateCorrelations(): Insight[] {
@@ -304,12 +304,107 @@ function generateDescription(
   r: number,
   lag: number,
 ): string {
-  const relationship = r > 0 ? 'High' : 'Low';
   const effect = r > 0 ? 'High' : 'Low';
   const time = lag === 0 ? 'on the same day' : 'the next day';
 
   const labelA = tA.type === 'text' ? `${tA.name} (Word Count)` : tA.name;
   const labelB = tB.type === 'text' ? `${tB.name} (Word Count)` : tB.name;
 
-  return `${relationship} ${labelA} often correlates with ${effect} ${labelB} ${time}.`;
+  return `High ${labelA} often correlates with ${effect} ${labelB} ${time}.`;
+}
+
+export interface StreakSummary {
+  currentStreak: number;
+  bestStreak: number;
+  completedDays: number;
+}
+
+export function isTrackerDayCompleted(
+  tracker: Pick<Tracker, 'type' | 'goal'>,
+  logsForDay: Log[],
+): boolean {
+  if (logsForDay.length === 0) return false;
+  if (tracker.type === 'boolean') {
+    return logsForDay.some((l) => l.value === 'true' || l.value === '1');
+  }
+  if (tracker.type === 'counter') {
+    const sum = logsForDay.reduce((acc, l) => acc + (parseFloat(l.value) || 0), 0);
+    return tracker.goal > 0 ? sum >= tracker.goal : sum > 0;
+  }
+  if (tracker.type === 'scalar') {
+    const latest = logsForDay[logsForDay.length - 1];
+    const val = parseFloat(latest.value || '0');
+    return tracker.goal > 0 ? val >= tracker.goal : val > 0;
+  }
+  return logsForDay.some((l) => l.value.trim().length > 0);
+}
+
+export function calculateTrackerStreaks(
+  tracker: Tracker,
+  logs: Log[],
+  referenceDate: Date = new Date(),
+): StreakSummary {
+  const byDate = new Map<string, Log[]>();
+  for (const log of logs) {
+    if (log.tracker_id !== tracker.id) continue;
+    const parsed = safeParseTimestamp(log.timestamp);
+    if (Number.isNaN(parsed.getTime())) continue;
+    const key = format(parsed, 'yyyy-MM-dd');
+    const arr = byDate.get(key) ?? [];
+    arr.push(log);
+    byDate.set(key, arr);
+  }
+
+  const completedKeys = Array.from(byDate.entries())
+    .filter(([, dayLogs]) => {
+      const sortedDayLogs = [...dayLogs].sort(
+        (a, b) =>
+          safeParseTimestamp(a.timestamp).getTime() -
+            safeParseTimestamp(b.timestamp).getTime() || a.id - b.id,
+      );
+      return isTrackerDayCompleted(tracker, sortedDayLogs);
+    })
+    .map(([key]) => key)
+    .sort();
+
+  if (completedKeys.length === 0) {
+    return { currentStreak: 0, bestStreak: 0, completedDays: 0 };
+  }
+
+  let bestStreak = 1;
+  let running = 1;
+  for (let i = 1; i < completedKeys.length; i++) {
+    const diff = differenceInCalendarDays(
+      parseISO(completedKeys[i]),
+      parseISO(completedKeys[i - 1]),
+    );
+    if (diff === 1) {
+      running += 1;
+      if (running > bestStreak) bestStreak = running;
+    } else if (diff > 1) {
+      running = 1;
+    }
+  }
+
+  const completedSet = new Set(completedKeys);
+  const todayKey = format(referenceDate, 'yyyy-MM-dd');
+  const yesterdayKey = format(subDays(referenceDate, 1), 'yyyy-MM-dd');
+
+  let currentStreak = 0;
+  let cursor: Date | null = completedSet.has(todayKey)
+    ? referenceDate
+    : completedSet.has(yesterdayKey)
+      ? subDays(referenceDate, 1)
+      : null;
+
+  while (cursor && completedSet.has(format(cursor, 'yyyy-MM-dd'))) {
+    currentStreak += 1;
+    cursor = subDays(cursor, 1);
+  }
+
+  return {
+    currentStreak,
+    bestStreak,
+    completedDays: completedKeys.length,
+  };
 }

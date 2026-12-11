@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   Bell,
   BellRing,
   ChevronRight,
@@ -13,11 +15,15 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import type { Tracker } from '@/types/lifeos';
 import {
   clearAllData,
+  deleteTracker,
   exportBackupJson,
+  getArchivedTrackers,
   getTrackers,
   importBackupJson,
+  restoreTracker,
   validateBackupJson,
 } from '@/services/database';
 import {
@@ -57,10 +63,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [troubleshootOpen, setTroubleshootOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [archivedToDelete, setArchivedToDelete] = useState<Tracker | null>(null);
 
   const trackers = React.useMemo(() => {
     void dataVersion;
     return getTrackers();
+  }, [dataVersion]);
+
+  const archivedTrackers = React.useMemo(() => {
+    void dataVersion;
+    return getArchivedTrackers();
   }, [dataVersion]);
 
   const handleToggleReminder = async () => {
@@ -148,16 +161,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div className="px-4 pb-24 md:pb-12">
       <div className="mb-6 mt-5">
-        <h1 className="text-3xl font-bold text-white">Settings</h1>
+        <h1 className="text-3xl font-bold text-white" style={{ textWrap: 'balance' }}>
+          Settings
+        </h1>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* NOTIFICATIONS */}
+        {/* Notifications */}
         <div>
-          <div className="mb-2 ml-1 text-xs font-bold tracking-wider text-[#888]">
-            NOTIFICATIONS
-          </div>
-          <div className="overflow-hidden rounded-2xl bg-[#1E1E1E]">
+          <h2 className="mb-2 ml-1 text-xs font-semibold text-[#888]">Notifications</h2>
+          <div className="overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E]">
             <div className="flex min-h-[60px] items-center justify-between p-4">
               <div className="flex items-center gap-3.5 pr-3">
                 <Bell size={20} color="#BBB" />
@@ -194,7 +207,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <div className="text-sm font-semibold text-white">
                         Reminder Time
                       </div>
-                      <div className="text-xs text-[#888] tabular-nums">
+                      <div className="font-mono text-xs text-[#888] tabular-nums">
                         {reminderTime}
                       </div>
                     </div>
@@ -204,7 +217,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={reminderTime}
                     onChange={(e) => handleTimeChange(e.target.value)}
                     aria-label="Reminder time"
-                    className="min-h-[40px] rounded-lg border border-[#333] bg-[#121212] px-3 py-1 text-xs text-white tabular-nums outline-none focus:border-[#BB86FC]"
+                    className="min-h-[40px] rounded-lg border border-[#333] bg-[#121212] px-3 py-1 font-mono text-xs text-white tabular-nums outline-none focus:border-[#BB86FC]"
                   />
                 </div>
               </>
@@ -236,12 +249,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        {/* DATA MANAGEMENT */}
+        {/* Data Management */}
         <div>
-          <div className="mb-2 ml-1 text-xs font-bold tracking-wider text-[#888]">
-            DATA MANAGEMENT
-          </div>
-          <div className="overflow-hidden rounded-2xl bg-[#1E1E1E]">
+          <h2 className="mb-2 ml-1 text-xs font-semibold text-[#888]">Data Management</h2>
+          <div className="overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E]">
+            <button
+              type="button"
+              onClick={() => setArchivedOpen(true)}
+              className="flex min-h-[60px] w-full items-center justify-between p-4 text-left transition hover:bg-white/[0.03]"
+            >
+              <div className="flex items-center gap-3.5">
+                <Archive size={20} color="#BBB" />
+                <div>
+                  <div className="text-sm font-semibold text-white">
+                    Archived Trackers
+                  </div>
+                  <div className="text-xs text-[#888] tabular-nums">
+                    {archivedTrackers.length === 0
+                      ? 'No paused trackers'
+                      : `${archivedTrackers.length} paused ${
+                          archivedTrackers.length === 1 ? 'tracker' : 'trackers'
+                        }`}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#666" />
+            </button>
+
+            <div className="h-px bg-[#2c2c2c]" />
+
             <button
               type="button"
               onClick={handleExport}
@@ -309,10 +345,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* APP */}
+      {/* Automation & Info */}
       <div className="mt-6">
-        <div className="mb-2 ml-1 text-xs font-bold tracking-wider text-[#888]">APP</div>
-        <div className="overflow-hidden rounded-2xl bg-[#1E1E1E]">
+        <h2 className="mb-2 ml-1 text-xs font-semibold text-[#888]">Automation & Info</h2>
+        <div className="overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E]">
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
@@ -338,7 +374,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <Info size={20} color="#BBB" />
             <div>
               <div className="text-sm font-semibold text-white">Version</div>
-              <div className="text-xs text-[#888] tabular-nums">1.0.0</div>
+              <div className="font-mono text-xs text-[#888] tabular-nums">1.0.0</div>
             </div>
           </div>
         </div>
@@ -349,6 +385,94 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <Heart size={14} color="#BB86FC" />
         <span>Built for privacy and performance</span>
       </div>
+
+      {/* Archived Trackers Modal */}
+      {archivedOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => setArchivedOpen(false)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#2A2A2A] bg-[#1E1E1E] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">Archived Trackers</h2>
+              <button
+                type="button"
+                onClick={() => setArchivedOpen(false)}
+                aria-label="Close archived trackers"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[#888] hover:bg-white/10 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {archivedTrackers.length === 0 ? (
+              <p className="py-8 text-center text-sm text-[#777]">
+                No archived trackers. Archiving a tracker hides it from daily check-ins
+                while preserving your historical stats.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#2c2c2c]">
+                {archivedTrackers.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-3 py-3.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <TrackerIcon name={t.icon} size={22} color={t.color} />
+                      <span className="truncate text-sm font-semibold text-white">
+                        {t.name}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          restoreTracker(t.id);
+                          onDataChanged();
+                          onToast(`Restored "${t.name}"`);
+                        }}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#663399] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#7a42b3]"
+                      >
+                        <ArchiveRestore size={13} />
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setArchivedToDelete(t)}
+                        aria-label={`Delete ${t.name} permanently`}
+                        className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-[#888] transition hover:bg-white/10 hover:text-[#CF6679]"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Permanent Delete Archived Tracker Confirmation */}
+      <ConfirmDialog
+        open={Boolean(archivedToDelete)}
+        title="Delete Permanently"
+        description={`This will permanently remove "${archivedToDelete?.name ?? ''}" and all its historical logs.`}
+        confirmLabel="Delete Everything"
+        destructive
+        onCancel={() => setArchivedToDelete(null)}
+        onConfirm={() => {
+          if (archivedToDelete) {
+            deleteTracker(archivedToDelete.id);
+            setArchivedToDelete(null);
+            onDataChanged();
+            onToast('Tracker deleted permanently');
+          }
+        }}
+      />
 
       {/* Import Confirmation */}
       <ConfirmDialog
@@ -409,7 +533,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#2c2c2c] bg-[#1E1E1E] p-6 shadow-2xl"
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#2A2A2A] bg-[#1E1E1E] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -463,7 +587,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => copyShortcutUrl(quickUrl)}
-                        className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                        className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
                         style={{ backgroundColor: t.color }}
                       >
                         <Copy size={12} />

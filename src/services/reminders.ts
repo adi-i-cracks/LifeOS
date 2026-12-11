@@ -21,12 +21,27 @@ export function getReminderSettings(): ReminderSettings {
   return { enabled, time };
 }
 
-export function saveReminderEnabled(enabled: boolean): void {
+export function saveReminderEnabled(enabled: boolean, now: Date = new Date()): void {
   localStorage.setItem(REMINDER_ENABLED_KEY, JSON.stringify(enabled));
+  if (enabled) {
+    const { time } = getReminderSettings();
+    const currentHHmm = format(now, 'HH:mm');
+    const todayKey = format(now, 'yyyy-MM-dd');
+    if (currentHHmm > time) {
+      localStorage.setItem(REMINDER_LAST_SENT_KEY, todayKey);
+    }
+  }
 }
 
-export function saveReminderTime(time: string): void {
+export function saveReminderTime(time: string, now: Date = new Date()): void {
   localStorage.setItem(REMINDER_TIME_KEY, time);
+  const currentHHmm = format(now, 'HH:mm');
+  const todayKey = format(now, 'yyyy-MM-dd');
+  if (currentHHmm > time) {
+    localStorage.setItem(REMINDER_LAST_SENT_KEY, todayKey);
+  } else if (localStorage.getItem(REMINDER_LAST_SENT_KEY) === todayKey) {
+    localStorage.removeItem(REMINDER_LAST_SENT_KEY);
+  }
 }
 
 export function getNotificationPermissionStatus():
@@ -68,15 +83,15 @@ export function dispatchReminderNotification(
 
 export function checkAndFireScheduledReminder(
   onFallbackToast: (msg: string) => void,
+  now: Date = new Date(),
 ): boolean {
   const { enabled, time } = getReminderSettings();
   if (!enabled) return false;
 
-  const now = new Date();
   const currentHHmm = format(now, 'HH:mm');
   const todayKey = format(now, 'yyyy-MM-dd');
 
-  if (currentHHmm !== time) return false;
+  if (currentHHmm < time) return false;
 
   const lastSent = localStorage.getItem(REMINDER_LAST_SENT_KEY);
   if (lastSent === todayKey) return false;
