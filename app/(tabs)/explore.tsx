@@ -27,7 +27,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isThisYear, isToday, isYesterday } from 'date-fns';
 
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
@@ -82,7 +82,8 @@ export default function HistoryScreen() {
         let dateStr = format(date, 'MMM d, yyyy');
         if (isToday(date)) dateStr = 'Today';
         else if (isYesterday(date)) dateStr = 'Yesterday';
-        else dateStr = format(date, 'MMM d');
+        else if (isThisYear(date)) dateStr = format(date, 'MMM d');
+        else dateStr = format(date, 'MMM d, yyyy');
 
         if (!acc[dateStr]) acc[dateStr] = [];
         acc[dateStr].push(log);
@@ -97,21 +98,38 @@ export default function HistoryScreen() {
     }));
   }, [filteredLogs]);
 
+  const removeLog = async (id: number) => {
+    if (!db) return;
+    try {
+      await deleteLog(db, id);
+      if (Platform.OS !== 'web') {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      }
+      setLogs((prev) => prev.filter((log) => log.id !== id));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      console.error('Could not delete history entry:', error);
+      const message = 'This history entry could not be deleted. Please try again.';
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Delete Failed', message);
+    }
+  };
+
   const handleDeleteLog = (id: number) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert('Delete Entry', 'Are you sure you want to remove this log?', [
+    const confirmMessage = 'Are you sure you want to remove this log?';
+
+    if (Platform.OS === 'web') {
+      if (window.confirm(confirmMessage)) void removeLog(id);
+      return;
+    }
+
+    Alert.alert('Delete Entry', confirmMessage, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: async () => {
-          if (db) {
-            await deleteLog(db, id);
-            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            setLogs((prev) => prev.filter((l) => l.id !== id));
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          }
-        },
+        onPress: () => void removeLog(id),
       },
     ]);
   };
@@ -159,6 +177,11 @@ export default function HistoryScreen() {
             <Text variant="bodyMedium" style={styles.valueText}>
               {formatValue(item)}
             </Text>
+            {item.note ? (
+              <Text variant="bodySmall" style={styles.noteText}>
+                {item.note}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.rightContainer}>
@@ -169,6 +192,7 @@ export default function HistoryScreen() {
               icon="trash-can-outline"
               size={20}
               iconColor="#666"
+              accessibilityLabel={`Delete ${item.tracker_name} entry`}
               onPress={() => handleDeleteLog(item.id)}
               style={styles.deleteButton}
             />
@@ -327,6 +351,10 @@ const styles = StyleSheet.create({
   },
   valueText: {
     color: '#BBB',
+  },
+  noteText: {
+    color: '#888',
+    marginTop: 4,
   },
   rightContainer: {
     alignItems: 'flex-end',

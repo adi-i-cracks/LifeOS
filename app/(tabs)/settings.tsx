@@ -28,6 +28,7 @@ import {
 } from '@/services/database';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   scheduleDailyReminder,
@@ -108,6 +109,24 @@ export default function SettingsScreen() {
     );
   };
 
+  const handleSendTestNotification = async () => {
+    try {
+      const permission = await registerForPushNotificationsAsync();
+      if (permission !== 'granted') return;
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'LifeOS Reminder Test',
+          body: 'Your daily reminder notifications are active.',
+        },
+        trigger: null,
+      });
+      Alert.alert('Test sent', 'A LifeOS test notification was scheduled.');
+    } catch (error) {
+      console.error('Failed to send test notification:', error);
+      Alert.alert('Unable to send test', 'Check notification permissions and try again.');
+    }
+  };
+
   const onTimeChange = async (event: any, selectedDate?: Date) => {
     setShowPicker(Platform.OS === 'ios');
     if (selectedDate) {
@@ -157,12 +176,6 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: '#121212' }]}>
-      <View style={styles.header}>
-        <Text variant="displaySmall" style={styles.title}>
-          Settings
-        </Text>
-      </View>
-
       <View style={styles.section}>
         <Text variant="labelLarge" style={styles.sectionLabel}>
           NOTIFICATIONS
@@ -182,7 +195,7 @@ export default function SettingsScreen() {
           />
           {reminderEnabled && (
             <>
-              <Divider />
+              <Divider style={styles.divider} />
               <List.Item
                 title="Reminder Time"
                 description={reminderTime.toLocaleTimeString([], {
@@ -194,7 +207,15 @@ export default function SettingsScreen() {
               />
             </>
           )}
-          <Divider />
+          <Divider style={styles.divider} />
+          <List.Item
+            title="Send Test Notification"
+            description="Check that notifications are enabled"
+            left={(props) => <List.Icon {...props} icon="bell-check-outline" />}
+            onPress={handleSendTestNotification}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          />
+          <Divider style={styles.divider} />
           <TouchableOpacity onPress={showTroubleshootAlert}>
             <Text style={styles.troubleshootText}>Not working?</Text>
           </TouchableOpacity>
@@ -219,7 +240,7 @@ export default function SettingsScreen() {
           <Surface style={styles.card} elevation={1}>
             {archivedTrackers.map((t, index) => (
               <React.Fragment key={t.id}>
-                {index > 0 && <Divider />}
+                {index > 0 && <Divider style={styles.divider} />}
                 <List.Item
                   title={t.name}
                   description={t.type}
@@ -234,14 +255,17 @@ export default function SettingsScreen() {
                   )}
                   right={() => (
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <IconButton
-                        icon="restore"
+                      <TouchableOpacity
                         onPress={() => handleRestoreTracker(t.id)}
-                      />
+                        style={styles.restoreButton}
+                      >
+                        <Text style={styles.restoreButtonText}>Restore</Text>
+                      </TouchableOpacity>
                       <IconButton
                         icon="delete-outline"
                         iconColor={theme.colors.error}
                         onPress={() => handleDeleteArchived(t)}
+                        accessibilityLabel={`Permanently delete ${t.name}`}
                       />
                     </View>
                   )}
@@ -264,7 +288,7 @@ export default function SettingsScreen() {
             onPress={handleExport}
             right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
-          <Divider />
+          <Divider style={styles.divider} />
           <List.Item
             title="Import Data"
             description="Restore your data from a backup file"
@@ -272,7 +296,7 @@ export default function SettingsScreen() {
             onPress={handleImport}
             right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
-          <Divider />
+          <Divider style={styles.divider} />
           <List.Item
             title="Clear All Data"
             titleStyle={{ color: theme.colors.error }}
@@ -297,7 +321,7 @@ export default function SettingsScreen() {
             onPress={() => router.push('/shortcuts')}
             right={(props) => <List.Icon {...props} icon="chevron-right" />}
           />
-          <Divider />
+          <Divider style={styles.divider} />
           <List.Item
             title="Version"
             description="1.0.0"
@@ -320,20 +344,33 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
-  header: { marginBottom: 24, marginTop: 20 },
-  title: { fontWeight: 'bold', color: '#FFF' },
   section: { marginBottom: 24 },
   sectionLabel: { color: '#888', marginBottom: 8, marginLeft: 4, letterSpacing: 1 },
-  card: { borderRadius: 16, backgroundColor: '#1E1E1E', overflow: 'hidden' },
+  card: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
+    overflow: 'hidden',
+  },
+  divider: { backgroundColor: '#2C2C2C' },
+  restoreButton: {
+    alignSelf: 'center',
+    backgroundColor: '#663399',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  restoreButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   footer: {
     alignItems: 'center',
     marginTop: 20,
     flexDirection: 'row',
     justifyContent: 'center',
   },
-  footerText: { color: '#555', marginLeft: 8 },
+  footerText: { color: '#A6A1AE', marginLeft: 8 },
   troubleshootText: {
-    color: '#888',
+    color: '#B8B4C2',
     fontSize: 12,
     textAlign: 'center',
     paddingVertical: 12,

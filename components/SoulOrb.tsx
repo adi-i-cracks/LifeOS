@@ -5,7 +5,6 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
-  withSequence,
   Easing,
 } from 'react-native-reanimated';
 
@@ -36,7 +35,7 @@ export const SoulOrb: React.FC<SoulOrbProps> = ({ moodColor, pulseSpeed }) => {
       -1,
       true,
     );
-  }, [pulseSpeed]);
+  }, [opacity, pulseSpeed, scale]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {

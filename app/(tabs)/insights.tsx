@@ -59,24 +59,23 @@ export default function InsightsScreen() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: '#121212' }]}>
       <View style={styles.header}>
-        <Text variant="displaySmall" style={styles.title}>
-          Insights
-        </Text>
         <Text variant="bodyLarge" style={styles.subtitle}>
           Discover hidden connections in your daily data.
         </Text>
       </View>
 
       {orbState && (
-        <View style={styles.orbContainer}>
-          <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
-          <Text
-            variant="titleMedium"
-            style={[styles.orbLabel, { color: orbState.moodColor }]}
-          >
-            Current State: {orbState.label}
-          </Text>
-        </View>
+        <Surface style={styles.orbCard} elevation={0}>
+          <View style={styles.orbContainer}>
+            <SoulOrb moodColor={orbState.moodColor} pulseSpeed={orbState.pulseSpeed} />
+            <Text
+              variant="titleMedium"
+              style={[styles.orbLabel, { color: orbState.moodColor }]}
+            >
+              Current State: {orbState.label}
+            </Text>
+          </View>
+        </Surface>
       )}
 
       <Surface style={styles.summaryCard} elevation={2}>
@@ -199,10 +198,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#121212',
   },
-  header: { marginBottom: 24, marginTop: 20 },
-  title: { fontWeight: 'bold', color: '#FFF' },
+  header: { marginBottom: 18, marginTop: 8 },
   subtitle: { color: '#888', marginTop: 4 },
-  orbContainer: { alignItems: 'center', marginBottom: 32 },
+  orbCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
+    marginBottom: 24,
+    overflow: 'hidden',
+  },
+  orbContainer: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 20 },
   orbLabel: {
     marginTop: -20,
     fontWeight: 'bold',
@@ -219,7 +225,13 @@ const styles = StyleSheet.create({
   summaryTitle: { marginLeft: 10, fontWeight: 'bold', color: '#FFF' },
   summaryText: { color: '#CCC', lineHeight: 22 },
   sectionTitle: { marginBottom: 16, fontWeight: 'bold', color: '#FFF', marginLeft: 4 },
-  patternCard: { marginBottom: 16, borderRadius: 24, backgroundColor: '#1E1E1E' },
+  patternCard: {
+    marginBottom: 16,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
+  },
   patternHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -233,6 +245,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
   },
   badgeContainer: {
     flexDirection: 'row',
@@ -260,5 +274,5 @@ const styles = StyleSheet.create({
   typeBadgeText: { color: '#AAA', fontSize: 10 },
   patternDescription: { color: '#888', lineHeight: 20 },
   emptyState: { alignItems: 'center', marginTop: 40, paddingHorizontal: 40 },
-  emptyText: { color: '#555', textAlign: 'center', marginTop: 16, lineHeight: 22 },
+  emptyText: { color: '#B8B4C2', textAlign: 'center', marginTop: 16, lineHeight: 22 },
 });

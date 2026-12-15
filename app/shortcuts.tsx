@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   StyleSheet,
   FlatList,
@@ -22,17 +22,15 @@ export default function ShortcutsScreen() {
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const colorScheme = useColorScheme() ?? 'light';
 
-  useEffect(() => {
-    if (db) {
-      loadTrackers();
-    }
-  }, [db]);
-
-  const loadTrackers = async () => {
+  const loadTrackers = useCallback(async () => {
     if (!db) return;
     const data = await getTrackers(db);
     setTrackers(data);
-  };
+  }, [db]);
+
+  useEffect(() => {
+    loadTrackers();
+  }, [loadTrackers]);
 
   const copyToClipboard = async (url: string) => {
     await Clipboard.setStringAsync(url);
@@ -102,8 +100,8 @@ export default function ShortcutsScreen() {
               ]}
             >
               <ThemedText style={styles.helpText}>
-                Use an app like &apos;NFC Tools&apos; to write these links to a tag, or paste them
-                into a Widget.
+                Use an app like &apos;NFC Tools&apos; to write these links to a tag, or
+                paste them into a Widget.
               </ThemedText>
             </View>
           </View>

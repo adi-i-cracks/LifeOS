@@ -53,10 +53,10 @@ export interface LogWithTrackerInfo extends Log {
   tracker_color: string;
 }
 
-const dbInstance = SQLite.openDatabaseSync('lifeos.db');
-
 export const initDatabase = async () => {
   try {
+    const dbInstance = await SQLite.openDatabaseAsync('lifeos.db');
+
     // 1. Create Tables
     await dbInstance.execAsync(`
       CREATE TABLE IF NOT EXISTS trackers (
@@ -104,10 +104,14 @@ export const initDatabase = async () => {
 };
 
 // Tracker Functions
-export async function getTrackers(database: SQLite.SQLiteDatabase): Promise<Tracker[]> {
-  return await database.getAllAsync<Tracker>(
-    'SELECT * FROM trackers WHERE archived = 0 ORDER BY name ASC',
-  );
+export async function getTrackers(
+  database: SQLite.SQLiteDatabase,
+  includeArchived = false,
+): Promise<Tracker[]> {
+  const query = includeArchived
+    ? 'SELECT * FROM trackers ORDER BY id ASC'
+    : 'SELECT * FROM trackers WHERE archived = 0 ORDER BY id ASC';
+  return await database.getAllAsync<Tracker>(query);
 }
 
 export async function getArchivedTrackers(
@@ -320,6 +324,7 @@ export async function getAllLogsWithTrackerInfo(
       logs.id, 
       logs.value, 
       logs.timestamp, 
+      logs.note,
       trackers.name as tracker_name, 
       trackers.type as tracker_type, 
       trackers.icon as tracker_icon,
@@ -359,6 +364,16 @@ export async function deleteLastLog(
   }
 }
 
+export async function deleteLogsForDate(
+  database: SQLite.SQLiteDatabase,
+  trackerId: number,
+  date: string,
+) {
+  return await database.runAsync(
+    'DELETE FROM logs WHERE tracker_id = ? AND date(timestamp) = date(?)',
+    [trackerId, date],
+  );
+}
 export async function deleteBooleanLogsForDate(
   database: SQLite.SQLiteDatabase,
   trackerId: number,
